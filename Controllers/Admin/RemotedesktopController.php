@@ -46,14 +46,15 @@ class RemotedesktopController extends Controller
 
         $setting = $this->config->current();
 
+        // status 接口可能被查看权限调用，节点信息不返回密钥明文（仅返回掩码）
         return response()->json(ApiResponse::success(array_merge(
             $this->remote->status($setting),
-            ['node' => $this->remote->nodeInfo($setting, $this->config)]
+            ['node' => $this->remote->nodeInfo($setting, $this->config, false)]
         ), '状态已加载'));
     }
 
     /**
-     * 节点信息（含密钥明文，供独立部署手动填写）：GET /api/admin/cmspro/turn/remotedesktop/node-info
+     * 节点信息（含密钥明文，仅管理权限，供独立部署手动填写）：GET /api/admin/cmspro/turn/remotedesktop/node-info
      */
     public function apiNodeInfo(Request $request): JsonResponse
     {
@@ -64,7 +65,7 @@ class RemotedesktopController extends Controller
         $setting = $this->config->current();
 
         return response()->json(ApiResponse::success(
-            $this->remote->nodeInfo($setting, $this->config),
+            $this->remote->nodeInfo($setting, $this->config, true),
             '节点信息已生成'
         ));
     }

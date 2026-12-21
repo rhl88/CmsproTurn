@@ -6,32 +6,35 @@
     <title>TURN 服务面板</title>
     <link rel="stylesheet" href="{{ asset('CmsProUi/component/pear/css/pear.css') }}">
     <link rel="stylesheet" href="{{ asset('CmsProUi/font-awesome/4.7.0/css/font-awesome.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('Admin/css/admin.css') }}">
+    <link rel="stylesheet" href="{{ asset('Admin/css/variables.css') }}">
+    <link rel="stylesheet" href="{{ asset('Admin/css/reset.css') }}">
     <style>
-        html, body { margin: 0; padding: 0; background: #f5f7fa; color: #303133; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-        .panel-wrap { padding: 16px 18px; }
-        .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        html, body { margin: 0; padding: 0; background: whitesmoke; color: #5f5f5f; }
+        .panel-wrap { padding: 15px; }
+        .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
         .panel-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
-        .panel-head .sub { font-size: 12px; color: #909399; margin-top: 4px; }
-        .panel-card { background: #fff; border-radius: 8px; border: 1px solid #ebeef5; padding: 14px 16px; margin-bottom: 14px; }
-        .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
-        .stat-item { background: #f8f9fb; border: 1px solid #ebeef5; border-radius: 6px; padding: 10px 12px; }
-        .stat-label { font-size: 12px; color: #909399; margin-bottom: 4px; }
+        .panel-head .sub { font-size: 12px; color: #5f5f5f; margin-top: 5px; }
+        .panel-card { background: #fff; border-radius: var(--global-border-radius); border: 1px solid #e6e6e6; padding: 15px; margin-bottom: 15px; }
+        .stat-item { background: whitesmoke; border: 1px solid #e6e6e6; border-radius: var(--global-border-radius); padding: 10px; height: 100%; }
+        .stat-label { font-size: 12px; color: #5f5f5f; margin-bottom: 5px; }
         .stat-value { font-size: 13px; font-weight: 600; word-break: break-all; }
-        .stat-value.ok { color: #16a34a; }
-        .stat-value.bad { color: #dc2626; }
-        .stat-value.warn { color: #d97706; }
-        .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
-        .btn { display: inline-block; padding: 6px 12px; font-size: 12px; border-radius: 4px; border: 1px solid #d9d9d9; background: #fff; color: #303133; cursor: pointer; text-decoration: none; }
+        .stat-value.ok { color: #16b777; }
+        .stat-value.bad { color: #ff5722; }
+        .stat-value.warn { color: #ffb800; }
+        .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+        .btn { display: inline-block; padding: 5px 10px; font-size: 12px; border-radius: var(--global-border-radius); border: 1px solid #e6e6e6; background: #fff; color: #5f5f5f; cursor: pointer; text-decoration: none; }
         .btn:hover { border-color: #1e9fff; color: #1e9fff; }
         .btn.primary { background: #1e9fff; border-color: #1e9fff; color: #fff; }
-        .btn.primary:hover { background: #0d8ce6; }
+        .btn.primary:hover { opacity: .85; }
         .btn.danger { background: #ff5722; border-color: #ff5722; color: #fff; }
-        .btn.danger:hover { background: #e64a19; }
+        .btn.danger:hover { opacity: .85; }
         .btn[disabled] { opacity: .5; cursor: not-allowed; }
-        .panel-tip { font-size: 12px; color: #909399; line-height: 1.8; }
+        .panel-tip { font-size: 12px; color: #5f5f5f; line-height: 1.8; }
         .node-box { font-size: 12px; line-height: 1.9; white-space: pre-wrap; word-break: break-all; font-family: Consolas, Monaco, monospace; }
         .close-bar { text-align: right; }
     </style>
+    @include('admin.partials.permission-script')
 </head>
 <body>
 <div class="panel-wrap">
@@ -44,30 +47,42 @@
     </div>
 
     <div class="panel-card">
-        <div class="stat-grid">
-            <div class="stat-item">
-                <div class="stat-label">拓展状态</div>
-                <div class="stat-value" id="statExtension">-</div>
+        <div class="layui-row layui-col-space10">
+            <div class="layui-col-md4 layui-col-sm6">
+                <div class="stat-item">
+                    <div class="stat-label">拓展状态</div>
+                    <div class="stat-value" id="statExtension">-</div>
+                </div>
             </div>
-            <div class="stat-item">
-                <div class="stat-label">服务进程</div>
-                <div class="stat-value" id="statRunning">-</div>
+            <div class="layui-col-md4 layui-col-sm6">
+                <div class="stat-item">
+                    <div class="stat-label">服务进程</div>
+                    <div class="stat-value" id="statRunning">-</div>
+                </div>
             </div>
-            <div class="stat-item">
-                <div class="stat-label">状态探测</div>
-                <div class="stat-value" id="statProbe">-</div>
+            <div class="layui-col-md4 layui-col-sm6">
+                <div class="stat-item">
+                    <div class="stat-label">状态探测</div>
+                    <div class="stat-value" id="statProbe">-</div>
+                </div>
             </div>
-            <div class="stat-item">
-                <div class="stat-label">监听地址</div>
-                <div class="stat-value" id="statListen">-</div>
+            <div class="layui-col-md4 layui-col-sm6">
+                <div class="stat-item">
+                    <div class="stat-label">监听地址</div>
+                    <div class="stat-value" id="statListen">-</div>
+                </div>
             </div>
-            <div class="stat-item">
-                <div class="stat-label">公网地址</div>
-                <div class="stat-value" id="statPublic">-</div>
+            <div class="layui-col-md4 layui-col-sm6">
+                <div class="stat-item">
+                    <div class="stat-label">公网地址</div>
+                    <div class="stat-value" id="statPublic">-</div>
+                </div>
             </div>
-            <div class="stat-item">
-                <div class="stat-label">认证统计</div>
-                <div class="stat-value" id="statAuth">-</div>
+            <div class="layui-col-md4 layui-col-sm6">
+                <div class="stat-item">
+                    <div class="stat-label">认证统计</div>
+                    <div class="stat-value" id="statAuth">-</div>
+                </div>
             </div>
         </div>
     </div>
@@ -94,11 +109,15 @@
 </div>
 
 <script src="{{ asset('CmsProUi/component/layui/layui.js') }}"></script>
+<script src="{{ asset('CmsProUi/component/pear/pear.js') }}"></script>
 <script>
-(function () {
+layui.use(['layer', 'jquery'], function () {
+    var layer = layui.layer;
     var API = @json(url('/api/admin/cmspro/turn'));
+    var LOGIN_URL = @json(url('/admin/login'));
     var CSRF = @json(csrf_token());
     var overview = @json($overview);
+    var actionBusy = false;
 
     function esc(v) {
         return String(v === null || v === undefined ? '' : v)
@@ -110,12 +129,26 @@
         el.textContent = text;
         el.className = 'stat-value' + (cls ? ' ' + cls : '');
     }
+    function gotoLogin() {
+        layer.msg('登录已过期，请重新登录', { icon: 2 }, function () {
+            location.href = LOGIN_URL + '?redirect=' + encodeURIComponent(location.pathname + location.search);
+        });
+    }
+    // 统一请求：解析 401 与后端返回的 message
     function request(method, path) {
         return fetch(API + path, {
             method: method,
             credentials: 'same-origin',
             headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF, 'X-Requested-With': 'XMLHttpRequest' }
-        }).then(function (r) { return r.json().catch(function () { return { code: -1, message: 'HTTP ' + r.status }; }); });
+        }).then(function (r) {
+            if (r.status === 401) {
+                gotoLogin();
+                return { code: 401, message: '登录已过期，请重新登录' };
+            }
+            return r.json().catch(function () {
+                return { code: -1, message: '请求失败（HTTP ' + r.status + '）' };
+            });
+        });
     }
 
     function render(data) {
@@ -155,30 +188,62 @@
 
     function reload() {
         request('GET', '/overview').then(function (res) {
-            if (res && res.code === 0) render(res.data || {});
+            if (res && res.code === 0) {
+                render(res.data || {});
+            } else if (res && res.code !== 401) {
+                layer.msg(res.message || '加载失败', { icon: 2 });
+            }
+        }).catch(function (err) {
+            layer.msg((err && err.message) || '加载失败，请稍后重试', { icon: 2 });
+        });
+    }
+
+    function doAction(btn, action) {
+        if (actionBusy) return;
+        actionBusy = true;
+        btn.disabled = true;
+        var loadIdx = layer.load(2);
+        request('POST', '/extension/' + action).then(function (res) {
+            if (res && res.code === 0) {
+                layer.msg(res.message || '操作完成', { icon: 1 });
+            } else if (res && res.code !== 401) {
+                layer.msg(res.message || '操作失败', { icon: 2 });
+            }
+        }).catch(function (err) {
+            layer.msg((err && err.message) || '操作失败，请稍后重试', { icon: 2 });
+        }).finally(function () {
+            actionBusy = false;
+            btn.disabled = false;
+            layer.close(loadIdx);
+            reload();
         });
     }
 
     document.querySelectorAll('[data-action]').forEach(function (btn) {
         btn.addEventListener('click', function () {
+            if (actionBusy) return;
             var action = btn.getAttribute('data-action');
-            if (action === 'stop' && !window.confirm('停止后正在使用 TURN 中转的连接会断开，确认停止？')) return;
-            if (action === 'install' && !window.confirm('将从版本服务器在线安装/更新 turnserver 拓展，确认继续？')) return;
-            btn.disabled = true;
-            request('POST', '/extension/' + action).then(function (res) {
-                alert((res && res.message) || '操作完成');
-            }).catch(function () {
-                alert('操作失败');
-            }).finally(function () {
-                btn.disabled = false;
-                reload();
-            });
+            if (action === 'stop') {
+                layer.confirm('停止后正在使用 TURN 中转的连接会断开，确认停止？', { icon: 3, title: '停止服务' }, function (idx) {
+                    layer.close(idx);
+                    doAction(btn, action);
+                });
+                return;
+            }
+            if (action === 'install') {
+                layer.confirm('将从版本服务器在线安装/更新 turnserver 拓展，确认继续？', { icon: 3, title: '安装/更新拓展' }, function (idx) {
+                    layer.close(idx);
+                    doAction(btn, action);
+                });
+                return;
+            }
+            doAction(btn, action);
         });
     });
 
     document.getElementById('btnRefresh').addEventListener('click', reload);
     document.getElementById('btnOpenConfig').addEventListener('click', function () {
-        window.open(@json(url('/admin/cmspro/turn/config')), '_blank');
+        window.open(@json(url('/admin/cmspro/turn/settings')), '_blank');
     });
     document.getElementById('btnOpenRemote').addEventListener('click', function () {
         window.open(@json(url('/admin/cmspro/turn/remotedesktop')), '_blank');
@@ -192,7 +257,7 @@
     });
 
     render(overview || {});
-})();
+});
 </script>
 </body>
 </html>

@@ -13,56 +13,71 @@
         body { background: whitesmoke; color: #5f5f5f; }
         .pear-container { padding: 15px; }
         .layui-card { border-radius: var(--global-border-radius); margin-bottom: 15px; }
-        .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 18px; }
-        @media (max-width: 1100px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        .stat-item { background: #f8f9fb; border: 1px solid #ebeef5; border-radius: 6px; padding: 12px 14px; }
-        .stat-label { font-size: 12px; color: #909399; margin-bottom: 6px; }
-        .stat-value { font-size: 14px; color: #303133; font-weight: 600; word-break: break-all; }
-        .stat-value.ok { color: #16a34a; }
-        .stat-value.bad { color: #dc2626; }
-        .stat-value.warn { color: #d97706; }
-        .btn-bar { margin-top: 16px; }
-        .quick-link { display: inline-block; margin-right: 12px; margin-bottom: 8px; }
-        .tip-line { margin-top: 12px; font-size: 12px; color: #909399; line-height: 1.7; }
+        .stat-item { background: whitesmoke; border: 1px solid #e6e6e6; border-radius: var(--global-border-radius); padding: 10px 15px; height: 100%; }
+        .stat-label { font-size: 12px; color: #5f5f5f; margin-bottom: 5px; }
+        .stat-value { font-size: 14px; color: #5f5f5f; font-weight: 600; word-break: break-all; }
+        .stat-value.ok { color: #16b777; }
+        .stat-value.bad { color: #ff5722; }
+        .stat-value.warn { color: #ffb800; }
+        .btn-bar { margin-top: 15px; }
+        .quick-link { display: inline-block; margin-right: 10px; margin-bottom: 10px; }
+        .tip-line { margin-top: 10px; font-size: 12px; color: #5f5f5f; line-height: 1.7; }
     </style>
+    @include('admin.partials.permission-script')
 </head>
 <body>
 <div class="pear-container">
     <div class="layui-card">
         <div class="layui-card-header">服务状态</div>
         <div class="layui-card-body">
-            <div class="stat-grid">
-                <div class="stat-item">
-                    <div class="stat-label">拓展状态</div>
-                    <div class="stat-value" id="statExtension">加载中...</div>
+            <div class="layui-row layui-col-space10">
+                <div class="layui-col-md3 layui-col-sm6">
+                    <div class="stat-item">
+                        <div class="stat-label">拓展状态</div>
+                        <div class="stat-value" id="statExtension">加载中...</div>
+                    </div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-label">拓展版本</div>
-                    <div class="stat-value" id="statVersion">-</div>
+                <div class="layui-col-md3 layui-col-sm6">
+                    <div class="stat-item">
+                        <div class="stat-label">拓展版本</div>
+                        <div class="stat-value" id="statVersion">-</div>
+                    </div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-label">服务进程</div>
-                    <div class="stat-value" id="statRunning">-</div>
+                <div class="layui-col-md3 layui-col-sm6">
+                    <div class="stat-item">
+                        <div class="stat-label">服务进程</div>
+                        <div class="stat-value" id="statRunning">-</div>
+                    </div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-label">状态探测</div>
-                    <div class="stat-value" id="statProbe">-</div>
+                <div class="layui-col-md3 layui-col-sm6">
+                    <div class="stat-item">
+                        <div class="stat-label">状态探测</div>
+                        <div class="stat-value" id="statProbe">-</div>
+                    </div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-label">监听地址</div>
-                    <div class="stat-value" id="statListen">-</div>
+                <div class="layui-col-md3 layui-col-sm6">
+                    <div class="stat-item">
+                        <div class="stat-label">监听地址</div>
+                        <div class="stat-value" id="statListen">-</div>
+                    </div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-label">公网地址</div>
-                    <div class="stat-value" id="statPublic">-</div>
+                <div class="layui-col-md3 layui-col-sm6">
+                    <div class="stat-item">
+                        <div class="stat-label">公网地址</div>
+                        <div class="stat-value" id="statPublic">-</div>
+                    </div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-label">认证统计</div>
-                    <div class="stat-value" id="statAuth">-</div>
+                <div class="layui-col-md3 layui-col-sm6">
+                    <div class="stat-item">
+                        <div class="stat-label">认证统计</div>
+                        <div class="stat-value" id="statAuth">-</div>
+                    </div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-label">运行时长</div>
-                    <div class="stat-value" id="statUptime">-</div>
+                <div class="layui-col-md3 layui-col-sm6">
+                    <div class="stat-item">
+                        <div class="stat-label">运行时长</div>
+                        <div class="stat-value" id="statUptime">-</div>
+                    </div>
                 </div>
             </div>
             <div class="btn-bar">
@@ -81,14 +96,13 @@
     <div class="layui-card">
         <div class="layui-card-header">快捷入口</div>
         <div class="layui-card-body">
-            <a class="layui-btn layui-btn-sm quick-link" href="{{ url('/admin/cmspro/turn/config') }}" data-title="服务配置">服务配置</a>
+            <a class="layui-btn layui-btn-sm quick-link" href="{{ url('/admin/cmspro/turn/settings') }}" data-title="服务配置">服务配置</a>
             <a class="layui-btn layui-btn-sm quick-link" href="{{ url('/admin/cmspro/turn/remotedesktop') }}" data-title="远程对接">远程对接</a>
             <a class="layui-btn layui-btn-sm layui-btn-primary quick-link" href="{{ url('/admin/cmspro/turn/panel') }}" data-title="TURN 服务面板">精简面板</a>
         </div>
     </div>
 </div>
 
-@include('admin.partials.permission-script')
 <script src="{{ asset('CmsProUi/component/layui/layui.js') }}"></script>
 <script src="{{ asset('CmsProUi/component/pear/pear.js') }}"></script>
 <script>
@@ -96,11 +110,40 @@ layui.use(['layer', 'jquery'], function () {
     var layer = layui.layer;
     var $ = layui.jquery;
     var API = @json(url('/api/admin/cmspro/turn'));
+    var LOGIN_URL = @json(url('/admin/login'));
     var CSRF = @json(csrf_token());
+    var actionBusy = false;
+
+    // 统一请求配置：自动携带 CSRF；登录过期（401）提示并跳转登录页
+    $.ajaxSetup({
+        headers: { 'X-CSRF-TOKEN': CSRF },
+        statusCode: {
+            401: function () {
+                layer.msg('登录已过期，请重新登录', { icon: 2 }, function () {
+                    location.href = LOGIN_URL + '?redirect=' + encodeURIComponent(location.pathname + location.search);
+                });
+            }
+        }
+    });
 
     function esc(v) {
         return String(v === null || v === undefined ? '' : v)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // 从响应中解析错误提示（优先 responseJSON.message / responseText.message）
+    function failMsg(xhr, fallback) {
+        var xhrObj = xhr || {};
+        var msg = '';
+        if (xhrObj.responseJSON && xhrObj.responseJSON.message) {
+            msg = xhrObj.responseJSON.message;
+        } else if (xhrObj.responseText) {
+            try {
+                var parsed = JSON.parse(xhrObj.responseText);
+                if (parsed && parsed.message) msg = parsed.message;
+            } catch (e) {}
+        }
+        return msg || (fallback + '（HTTP ' + (xhrObj.status || 0) + '）');
     }
 
     function formatUptime(sec) {
@@ -171,13 +214,23 @@ layui.use(['layer', 'jquery'], function () {
                 else { layer.msg((res && res.message) || '加载失败', { icon: 2 }); }
             })
             .fail(function (xhr) {
-                layer.msg('加载失败（HTTP ' + xhr.status + '）', { icon: 2 });
+                if (xhr.status === 401) return;
+                layer.msg(failMsg(xhr, '加载失败'), { icon: 2 });
             });
     }
 
+    function setBusy(busy) {
+        actionBusy = busy;
+        $('#btnInstall, #btnStart, #btnStop, #btnRestart')
+            .toggleClass('layui-btn-disabled', busy)
+            .prop('disabled', busy);
+    }
+
     function action(path, okText) {
+        if (actionBusy) return;
+        setBusy(true);
         var loadIdx = layer.load(2);
-        $.ajax({ url: API + path, type: 'POST', headers: { 'X-CSRF-TOKEN': CSRF }, dataType: 'json' })
+        $.ajax({ url: API + path, type: 'POST', dataType: 'json' })
             .done(function (res) {
                 if (res && res.code === 0) {
                     layer.msg(res.message || okText, { icon: 1 });
@@ -186,9 +239,11 @@ layui.use(['layer', 'jquery'], function () {
                 }
             })
             .fail(function (xhr) {
-                layer.msg('操作失败（HTTP ' + xhr.status + '）', { icon: 2 });
+                if (xhr.status === 401) return;
+                layer.msg(failMsg(xhr, '操作失败'), { icon: 2 });
             })
             .always(function () {
+                setBusy(false);
                 layer.close(loadIdx);
                 loadOverview();
             });
@@ -223,7 +278,11 @@ layui.use(['layer', 'jquery'], function () {
             shade: [0.5, '#000'],
             shadeClose: 0,
             closeBtn: 1,
-            content: $a.attr('href')
+            content: $a.attr('href'),
+            end: function () {
+                quickLayerIdx = null;
+                loadOverview();
+            }
         });
     });
 

@@ -16,6 +16,7 @@ class TurnSetting extends BaseModel
     public const UPDATED_AT = 'update_time';
 
     protected $fillable = [
+        'status',
         'enabled',
         'listen_host',
         'listen_port',
@@ -34,6 +35,7 @@ class TurnSetting extends BaseModel
     protected $hidden = ['auth_secret'];
 
     protected $casts = [
+        'status' => 'integer',
         'enabled' => 'boolean',
         'listen_port' => 'integer',
         'relay_min_port' => 'integer',

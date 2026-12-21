@@ -13,48 +13,57 @@
         body { background: whitesmoke; color: #5f5f5f; }
         .pear-container { padding: 15px; }
         .layui-card { border-radius: var(--global-border-radius); margin-bottom: 15px; }
-        .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 18px; }
-        @media (max-width: 1000px) { .stat-grid { grid-template-columns: 1fr; } }
-        .stat-item { background: #f8f9fb; border: 1px solid #ebeef5; border-radius: 6px; padding: 12px 14px; }
-        .stat-label { font-size: 12px; color: #909399; margin-bottom: 6px; }
-        .stat-value { font-size: 14px; color: #303133; font-weight: 600; word-break: break-all; }
-        .stat-value.ok { color: #16a34a; }
-        .stat-value.bad { color: #dc2626; }
-        .stat-value.warn { color: #d97706; }
-        .btn-bar { margin-top: 16px; }
-        .tip-line { margin-top: 12px; font-size: 12px; color: #909399; line-height: 1.8; }
-        .kv-box { background: #f8f9fb; border: 1px solid #ebeef5; border-radius: 6px; padding: 14px 16px; }
+        .stat-item { background: whitesmoke; border: 1px solid #e6e6e6; border-radius: var(--global-border-radius); padding: 10px 15px; height: 100%; }
+        .stat-label { font-size: 12px; color: #5f5f5f; margin-bottom: 5px; }
+        .stat-value { font-size: 14px; color: #5f5f5f; font-weight: 600; word-break: break-all; }
+        .stat-value.ok { color: #16b777; }
+        .stat-value.bad { color: #ff5722; }
+        .stat-value.warn { color: #ffb800; }
+        .btn-bar { margin-top: 15px; }
+        .tip-line { margin-top: 10px; font-size: 12px; color: #5f5f5f; line-height: 1.8; }
+        .kv-box { background: whitesmoke; border: 1px solid #e6e6e6; border-radius: var(--global-border-radius); padding: 15px; }
         .kv-row { display: flex; margin-bottom: 10px; font-size: 13px; }
         .kv-row:last-child { margin-bottom: 0; }
-        .kv-label { flex: 0 0 110px; color: #909399; }
-        .kv-value { flex: 1; color: #303133; word-break: break-all; white-space: pre-wrap; font-family: Consolas, Monaco, monospace; }
+        .kv-label { flex: 0 0 110px; color: #5f5f5f; }
+        .kv-value { flex: 1; color: #5f5f5f; word-break: break-all; white-space: pre-wrap; font-family: Consolas, Monaco, monospace; }
     </style>
+    @include('admin.partials.permission-script')
 </head>
 <body>
 <div class="pear-container">
     <div class="layui-card">
         <div class="layui-card-header">同站对接状态</div>
         <div class="layui-card-body">
-            <div class="stat-grid">
-                <div class="stat-item">
-                    <div class="stat-label">远程桌面应用</div>
-                    <div class="stat-value" id="statAvailable">加载中...</div>
+            <div class="layui-row layui-col-space10">
+                <div class="layui-col-md4 layui-col-sm6">
+                    <div class="stat-item">
+                        <div class="stat-label">远程桌面应用</div>
+                        <div class="stat-value" id="statAvailable">加载中...</div>
+                    </div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-label">已同步节点</div>
-                    <div class="stat-value" id="statNode">-</div>
+                <div class="layui-col-md4 layui-col-sm6">
+                    <div class="stat-item">
+                        <div class="stat-label">已同步节点</div>
+                        <div class="stat-value" id="statNode">-</div>
+                    </div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-label">最近同步时间</div>
-                    <div class="stat-value" id="statSyncedAt">-</div>
+                <div class="layui-col-md4 layui-col-sm6">
+                    <div class="stat-item">
+                        <div class="stat-label">最近同步时间</div>
+                        <div class="stat-value" id="statSyncedAt">-</div>
+                    </div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-label">节点地址状态</div>
-                    <div class="stat-value" id="statReady">-</div>
+                <div class="layui-col-md4 layui-col-sm6">
+                    <div class="stat-item">
+                        <div class="stat-label">节点地址状态</div>
+                        <div class="stat-value" id="statReady">-</div>
+                    </div>
                 </div>
-                <div class="stat-item" style="grid-column: span 2;">
-                    <div class="stat-label">最近同步结果</div>
-                    <div class="stat-value" id="statMessage">-</div>
+                <div class="layui-col-md8 layui-col-sm12">
+                    <div class="stat-item">
+                        <div class="stat-label">最近同步结果</div>
+                        <div class="stat-value" id="statMessage">-</div>
+                    </div>
                 </div>
             </div>
             <div class="btn-bar">
@@ -79,7 +88,6 @@
     </div>
 </div>
 
-@include('admin.partials.permission-script')
 <script src="{{ asset('CmsProUi/component/layui/layui.js') }}"></script>
 <script src="{{ asset('CmsProUi/component/pear/pear.js') }}"></script>
 <script>
@@ -87,11 +95,40 @@ layui.use(['layer', 'jquery'], function () {
     var layer = layui.layer;
     var $ = layui.jquery;
     var API = @json(url('/api/admin/cmspro/turn'));
+    var LOGIN_URL = @json(url('/admin/login'));
     var CSRF = @json(csrf_token());
+    var nodeBusy = false;
+
+    // 统一请求配置：自动携带 CSRF；登录过期（401）提示并跳转登录页
+    $.ajaxSetup({
+        headers: { 'X-CSRF-TOKEN': CSRF },
+        statusCode: {
+            401: function () {
+                layer.msg('登录已过期，请重新登录', { icon: 2 }, function () {
+                    location.href = LOGIN_URL + '?redirect=' + encodeURIComponent(location.pathname + location.search);
+                });
+            }
+        }
+    });
 
     function esc(v) {
         return String(v === null || v === undefined ? '' : v)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // 从响应中解析错误提示（优先 responseJSON.message / responseText.message）
+    function failMsg(xhr, fallback) {
+        var xhrObj = xhr || {};
+        var msg = '';
+        if (xhrObj.responseJSON && xhrObj.responseJSON.message) {
+            msg = xhrObj.responseJSON.message;
+        } else if (xhrObj.responseText) {
+            try {
+                var parsed = JSON.parse(xhrObj.responseText);
+                if (parsed && parsed.message) msg = parsed.message;
+            } catch (e) {}
+        }
+        return msg || (fallback + '（HTTP ' + (xhrObj.status || 0) + '）');
     }
 
     function setStat(id, text, cls) {
@@ -104,7 +141,8 @@ layui.use(['layer', 'jquery'], function () {
     function renderNodeBox(node) {
         node = node || {};
         var urlText = node.urls_text || '';
-        var secret = node.secret || '';
+        // 查看权限下服务端不返回密钥明文，仅返回掩码
+        var secret = node.secret || node.secret_masked || '';
         var html = ''
             + '<div class="kv-row"><div class="kv-label">节点名称</div><div class="kv-value">' + esc(node.name || '-') + '</div></div>'
             + '<div class="kv-row"><div class="kv-label">TURN 地址</div><div class="kv-value">' + esc(urlText || '未生成（请先填写公网地址）') + '</div></div>'
@@ -144,16 +182,27 @@ layui.use(['layer', 'jquery'], function () {
                 renderNodeBox(node);
             })
             .fail(function (xhr) {
-                layer.msg('加载失败（HTTP ' + xhr.status + '）', { icon: 2 });
+                if (xhr.status === 401) return;
+                layer.msg(failMsg(xhr, '加载失败'), { icon: 2 });
             });
+    }
+
+    function setButtonBusy($btn, busy) {
+        $btn.toggleClass('layui-btn-disabled', busy).prop('disabled', busy);
     }
 
     $('#btnRefresh').on('click', loadStatus);
     $('#btnSync').on('click', function () {
+        if (nodeBusy) return;
+        var $btn = $('#btnSync');
+        if ($btn.prop('disabled')) return;
         layer.confirm('将把本机 TURN 地址与密钥写入远程桌面应用的 TURN 节点表，确认同步？', { icon: 3, title: '同步到远程桌面' }, function (idx) {
             layer.close(idx);
+            if (nodeBusy) return;
+            nodeBusy = true;
+            setButtonBusy($btn, true);
             var loadIdx = layer.load(2);
-            $.ajax({ url: API + '/remotedesktop/sync', type: 'POST', headers: { 'X-CSRF-TOKEN': CSRF }, dataType: 'json' })
+            $.ajax({ url: API + '/remotedesktop/sync', type: 'POST', dataType: 'json' })
                 .done(function (res) {
                     if (res && res.code === 0) {
                         layer.msg(res.message || '同步成功', { icon: 1 });
@@ -162,15 +211,23 @@ layui.use(['layer', 'jquery'], function () {
                     }
                 })
                 .fail(function (xhr) {
-                    layer.msg('同步失败（HTTP ' + xhr.status + '）', { icon: 2 });
+                    if (xhr.status === 401) return;
+                    layer.msg(failMsg(xhr, '同步失败'), { icon: 2 });
                 })
                 .always(function () {
+                    nodeBusy = false;
                     layer.close(loadIdx);
+                    setButtonBusy($btn, false);
                     loadStatus();
                 });
         });
     });
     $('#btnNodeInfo').on('click', function () {
+        var $btn = $('#btnNodeInfo');
+        if (nodeBusy) return;
+        if ($btn.prop('disabled')) return;
+        nodeBusy = true;
+        setButtonBusy($btn, true);
         var loadIdx = layer.load(2);
         $.ajax({ url: API + '/remotedesktop/node-info', type: 'GET', dataType: 'json' })
             .done(function (res) {
@@ -182,9 +239,14 @@ layui.use(['layer', 'jquery'], function () {
                 }
             })
             .fail(function (xhr) {
-                layer.msg('加载节点信息失败（HTTP ' + xhr.status + '）', { icon: 2 });
+                if (xhr.status === 401) return;
+                layer.msg(failMsg(xhr, '加载节点信息失败'), { icon: 2 });
             })
-            .always(function () { layer.close(loadIdx); });
+            .always(function () {
+                nodeBusy = false;
+                layer.close(loadIdx);
+                setButtonBusy($btn, false);
+            });
     });
 
     loadStatus();

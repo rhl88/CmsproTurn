@@ -2,6 +2,7 @@
 
 namespace App\Apps\CmsproTurn;
 
+use App\Apps\CmsproTurn\Http\Middleware\ForceJsonResponse;
 use App\Apps\CmsproTurn\Http\Middleware\InjectExtensionsPage;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Route;
@@ -31,9 +32,9 @@ class ServiceProvider extends BaseServiceProvider
             ->middleware(['web', 'auth:admin'])
             ->group(base_path('app/Apps/CmsproTurn/Routes/admin.php'));
 
-        // 后台接口路由（不限定命名空间，路由文件内使用完整类名）
+        // 后台接口路由（不限定命名空间，路由文件内使用完整类名）；ForceJsonResponse 置于最前，保证异常均返回 JSON
         Route::prefix('api/admin/cmspro/turn')
-            ->middleware(['web', 'auth:admin'])
+            ->middleware([ForceJsonResponse::class, 'web', 'auth:admin'])
             ->group(base_path('app/Apps/CmsproTurn/Routes/admin_api.php'));
     }
 

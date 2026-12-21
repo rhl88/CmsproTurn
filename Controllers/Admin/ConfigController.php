@@ -30,13 +30,13 @@ class ConfigController extends Controller
             $this->deny($request);
         }
 
-        return view('cmspro.turn::Admin.config.index', [
+        return view('cmspro.turn::Admin.settings.index', [
             'canManage' => $this->can($request, self::PERMISSION_MANAGE),
         ]);
     }
 
     /**
-     * 读取配置（认证密钥明文回显，仅配置页使用）：GET /api/admin/cmspro/turn/config
+     * 读取配置（认证密钥仅管理权限明文回显，配置页使用；查看权限不返回密钥）：GET /api/admin/cmspro/turn/config
      */
     public function apiShow(Request $request): JsonResponse
     {
@@ -45,9 +45,10 @@ class ConfigController extends Controller
         }
 
         $setting = $this->config->current();
+        $withSecret = $this->can($request, self::PERMISSION_MANAGE);
 
         return response()->json(ApiResponse::success([
-            'setting' => $this->config->formData($setting, true),
+            'setting' => $this->config->formData($setting, $withSecret),
             'runtime_file' => $this->config->configPath(),
         ], '配置已加载'));
     }

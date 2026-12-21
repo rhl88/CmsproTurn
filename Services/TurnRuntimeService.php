@@ -4,6 +4,7 @@ namespace App\Apps\CmsproTurn\Services;
 
 use App\Apps\CmsproTurn\Models\TurnSetting;
 use App\Http\Responses\ApiResponse;
+use Illuminate\Support\Facades\Log;
 
 /**
  * TURN 服务运行编排：概览聚合、配置下发、拓展安装与启停。
@@ -46,6 +47,15 @@ class TurnRuntimeService
 
         $setting = $this->config->current();
         $apply = $this->applyToLocalService($setting);
+
+        Log::info('TURN 服务：配置已保存', [
+            'app' => 'cmspro.turn',
+            'enabled' => (bool) $setting->enabled,
+            'listen_host' => (string) $setting->listen_host,
+            'listen_port' => (int) $setting->listen_port,
+            'local_service_ok' => (bool) $apply['ok'],
+            'local_service_action' => (string) ($apply['action'] ?? ''),
+        ]);
 
         return ApiResponse::success([
             'setting' => $this->config->formData($setting, true),
@@ -103,10 +113,13 @@ class TurnRuntimeService
     {
         $res = $this->bridge->install();
         if (($res['code'] ?? -1) !== 0) {
+            $this->logResult('安装', $res);
+
             return $res;
         }
 
         $apply = $this->applyToLocalService($this->config->current());
+        $this->logResult('安装', $res, ['local_service_ok' => (bool) $apply['ok']]);
 
         if (! $apply['ok']) {
             $message = '拓展安装成功，但启停失败：' . $apply['message'];
@@ -124,16 +137,38 @@ class TurnRuntimeService
 
     public function startExtension(): array
     {
-        return $this->bridge->start();
+        return $this->logResult('启动', $this->bridge->start());
     }
 
     public function stopExtension(): array
     {
-        return $this->bridge->stop();
+        return $this->logResult('停止', $this->bridge->stop());
     }
 
     public function restartExtension(): array
     {
-        return $this->bridge->restart();
+        return $this->logResult('重启', $this->bridge->restart());
+    }
+
+    /**
+     * 记录拓展关键操作日志（不含密钥等敏感信息）。
+     */
+    protected function logResult(string $action, array $res, array $extra = []): array
+    {
+        $ok = ($res['code'] ?? -1) === 0;
+        $context = array_merge([
+            'app' => 'cmspro.turn',
+            'action' => $action,
+            'ok' => $ok,
+            'message' => (string) ($res['message'] ?? ''),
+        ], $extra);
+
+        if ($ok) {
+            Log::info('TURN 服务：' . $action . '拓展成功', $context);
+        } else {
+            Log::warning('TURN 服务：' . $action . '拓展失败', $context);
+        }
+
+        return $res;
     }
 }

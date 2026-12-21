@@ -1,6 +1,6 @@
 # CmsPro TURN 服务 · 开发与实施 SOP
 
-> 应用 ID：`cmspro.turn` ｜ 应用目录：`app/Apps/CmsproTurn/` ｜ 版本：1.0.0
+> 应用 ID：`cmspro.turn` ｜ 应用目录：`app/Apps/CmsproTurn/` ｜ 版本：1.0.1
 > 适用系统：CmsPro v5.1.1+ / PHP 8.3+ ｜ 依赖应用：`cmspro.localservice`
 
 ## 1. 目标与边界
@@ -31,7 +31,8 @@ TURN 引擎必须支持 `static-auth-secret` 语义的长期凭证校验，密�
 
 ```
 管理员浏览器
-  ├─ 独立菜单「TURN 服务」 /admin/cmspro/turn{,/config,/remotedesktop}
+  ├─ 独立菜单「TURN 服务」 /admin/cmspro/turn{,/settings,/remotedesktop}
+  │    （旧地址 /admin/cmspro/turn/config 302 重定向到 /admin/cmspro/turn/settings）
   └─ 本地服务「拓展管理」页（注入脚本追加「TURN 服务管理」入口）
          └─ layer iframe → /admin/cmspro/turn/panel?embed=1
 
@@ -39,7 +40,8 @@ CmsproTurn (PHP)
   ├─ TurnConfigService        校验配置 → 写 MySQL（secret 加密）→ 生成运行时 JSON
   ├─ LocalserviceBridge       调 ExtensionPackageService / LocalServiceClient
   ├─ TurnProbeService         读取 Go 状态接口 http://127.0.0.1:19478/status
-  ├─ RemotedesktopSyncService 调远程桌面 TurnService 写入本机 TURN 节点
+  ├─ RemotedesktopSyncService 调远程桌面 TurnService 写入本机 TURN 节点（数据库事务 + 关键操作日志）
+  ├─ ForceJsonResponse        全局 API 路由组中间件：强制 JSON 响应（未登录/CSRF 失效等返回 JSON 而非 302）
   └─ InjectExtensionsPage     全局中间件：仅对本地服务拓展页 HTML 响应注入入口脚本
 
 CmsproLocalservice (PHP → Go)
@@ -54,16 +56,17 @@ turnserver 拓展（Go + pion/turn）
 
 ## 4. 配置与下发流程（保存即生效）
 
-1. 表单提交 → `PUT /api/admin/cmspro/turn/config`（`TurnConfigController`）。
+1. 表单提交 → `PUT /api/admin/cmspro/turn/config`（`ConfigController::apiSave`）。
 2. `TurnConfigService` 校验参数（端口范围、密钥长度、中继区间等）并规范化。
-3. 写入 `app_cmspro_turn_settings`（单行 id=1；`auth_secret` 使用 `encrypted` cast 加密存储；配置页接口明文回显用于编辑，概览接口不回显；留空表示不修改）。
+3. 写入 `app_cmspro_turn_settings`（单行 id=1；`auth_secret` 使用 `encrypted` cast 加密存储，`status` 与 `enabled` 同步；配置读取接口对管理权限明文回显密钥用于编辑，查看权限不返回密钥；概览接口不回显；密钥留空表示不修改）。
 4. 生成运行配置文件 `storage/app_cmspro_turn/config/turn.json`（权限 0600）：
    `listen_host / listen_port / public_ip / realm / auth_secret / relay_min_port / relay_max_port / allow_tcp / log_level / log_file / status_listen`。
 5. 通过 `LocalserviceBridge::applyExtensionConfig()` 写拓展 config：
    `{"autostart":true,"args":["--config","<固定绝对路径>"],"env":{}}` 并 `status=1`。
    **密钥不写入本地服务 SQLite**（不在 args/env 中传密钥，只传配置文件路径）。
 6. 调用 `ExtensionPackageService::restart('turnserver')`（**必须显式重启**：`extrun` 巡检只检查进程存活，配置变化不会让运行中的进程重启）。
-7. 若开启「同站同步」且远程桌面应用可用，保存后由「远程对接」页或保存选项触发节点同步。
+7. 保存配置**不会**自动同步远程桌面节点：同站同步由「远程对接」页点击「同步到远程桌面」（`POST /api/admin/cmspro/turn/remotedesktop/sync`）触发；同步在数据库事务内写入远程桌面 TURN 节点并回写本机 `remote_server_id / remote_synced_at / remote_sync_message`。
+8. 关键业务操作（配置保存下发、拓展安装/启动/停止/重启、远程桌面同步）均写入应用日志（不含密钥等敏感信息）。
 
 ## 5. 本地服务协作接口（LocalserviceBridge）
 
@@ -71,11 +74,10 @@ turnserver 拓展（Go + pion/turn）
 
 | 方法 | 调用目标 | 说明 |
 | --- | --- | --- |
-| `states()` / `extensionState()` | `ExtensionPackageService::states()` | 取 `turnserver` 项：`installed_version / running / pids / status / path / published / update_available / remote_version` |
+| `extensionState()` | `ExtensionPackageService::states()` | 取 `turnserver` 项：`installed_version / running / pids / status / path / published / update_available / remote_version` |
 | `install()` | `ExtensionPackageService::install('turnserver')` | 从版本服务器「服务拓展」拉包；注意 50021 版本闸门（需先升级本地服务应用） |
 | `start()` / `stop()` / `restart()` | `ExtensionPackageService::start/stop/restart('turnserver')` | 封装启停重启 |
-| `applyExtensionConfig(array $payload)` | `LocalServiceClient::updateExtension('turnserver', ['config' => json, 'status' => 1])` | 写入 autostart/args |
-| `applyAndRestart(array $payload)` | 上两项组合 | 保存配置后调用 |
+| `applyExtensionConfig(array $payload, int $status = 1)` | `LocalServiceClient::updateExtension('turnserver', ['config' => json, 'status' => ...])` | 写入 autostart/args；配置保存时由 `TurnRuntimeService::applyToLocalService()` 编排「下发配置 → 重启/停止」 |
 
 ## 6. 本地服务拓展管理页扩展（不改本地服务）
 
@@ -92,10 +94,10 @@ turnserver 拓展（Go + pion/turn）
 
 | 权限码 | 名称 | 用途 |
 | --- | --- | --- |
-| `cmspro.turn.manage` | TURN 服务管理 | 配置保存、启停重启、安装更新拓展、远程同步、查看节点密钥 |
-| `cmspro.turn.view` | 查看 TURN 服务 | 查看概览、配置只读、面板只读 |
+| `cmspro.turn.manage` | TURN 服务管理 | 配置保存、启停重启、安装更新拓展、远程同步、查看节点密钥、配置页明文回显密钥 |
+| `cmspro.turn.view` | 查看 TURN 服务 | 查看概览、配置只读（密钥不返回）、面板只读、远程对接状态（节点密钥掩码） |
 
-超级管理员默认拥有全部权限。后端每个接口校验权限；前端通过 `@include('admin.partials.permission-script')` + `window.hasPermission()` 控制按钮显示。
+超级管理员默认拥有全部权限。后端每个接口校验权限；页面管理按钮由服务端按 `$canManage` 渲染（`@if($canManage)`），页面 `</head>` 前引入 `@include('admin.partials.permission-script')` 提供前端权限上下文；密钥按上述权限规则脱敏，仅管理权限接口（配置读取、节点信息）返回明文。
 
 ## 8. 数据模型
 
@@ -104,12 +106,13 @@ turnserver 拓展（Go + pion/turn）
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | id | bigint | 主键 |
+| status | tinyint | 记录状态：0-停用 1-启用（与 enabled 同步，迁移 `2026_12_21_000002_add_status_to_turn_settings_table.php` 幂等补充） |
 | enabled | tinyint | 是否启用本机 TURN 服务：0-禁用 1-启用 |
 | listen_host | varchar(64) | 监听地址（默认 0.0.0.0） |
 | listen_port | int | 监听端口（默认 3478） |
 | public_ip | varchar(128) | 对外公布 IP 或域名（external-ip） |
 | realm | varchar(128) | 认证域 |
-| auth_secret | text | 认证共享密钥（encrypted 加密存储；配置页明文回显） |
+| auth_secret | text | 认证共享密钥（encrypted 加密存储；配置读取接口仅管理权限明文回显，查看权限不返回） |
 | relay_min_port / relay_max_port | int | 中继端口区间 |
 | allow_tcp | tinyint | 是否同时监听 TCP：0-否 1-是 |
 | log_level | varchar(16) | 日志级别 debug/info/warn/error |
@@ -125,7 +128,8 @@ turnserver 拓展（Go + pion/turn）
 | 方法 | 路径 | 权限 | 说明 |
 | --- | --- | --- | --- |
 | GET | `/` | view | 服务概览 |
-| GET | `/config` | view | 服务配置 |
+| GET | `/settings` | view | 服务设置（设置页约定路径 `/admin/{app_id}/settings`） |
+| GET | `/config` | — | 兼容旧地址：302 重定向到 `/settings` |
 | GET | `/remotedesktop` | view | 远程桌面对接 |
 | GET | `/panel` | view | iframe 精简面板（`embed=1`） |
 
@@ -138,9 +142,9 @@ turnserver 拓展（Go + pion/turn）
 | POST | `/extension/start` | manage | 启动拓展服务 |
 | POST | `/extension/stop` | manage | 停止拓展服务 |
 | POST | `/extension/restart` | manage | 重启拓展服务 |
-| GET | `/config` | view | 读取配置（密钥不返回，仅返回 `secret_set`） |
-| PUT | `/config` | manage | 保存配置并下发（写文件 → 写拓展 config → 重启） |
-| GET | `/remotedesktop/status` | view | 远程桌面应用可用性与同步状态 |
+| GET | `/config` | view | 读取配置（管理权限明文回显 `auth_secret` 用于配置页编辑；仅查看权限不返回密钥，仅返回 `secret_set`） |
+| PUT | `/config` | manage | 保存配置并下发（写文件 → 写拓展 config → 重启/停止） |
+| GET | `/remotedesktop/status` | view | 远程桌面应用可用性与同步状态（`node` 中密钥仅返回掩码，不含明文） |
 | GET | `/remotedesktop/node-info` | manage | 节点信息（含密钥明文，供独立部署手动填写） |
 | POST | `/remotedesktop/sync` | manage | 同步本机节点到远程桌面 TURN 节点表 |
 
@@ -162,9 +166,10 @@ turnserver 拓展（Go + pion/turn）
 2. 运行应用测试（在 `code/` 目录）：
    - `php artisan test app/Apps/CmsproTurn/Tests/Feature/TurnConfigTest.php`
    - `php artisan test app/Apps/CmsproTurn/Tests/Feature/TurnDashboardTest.php`
+   - `php artisan test app/Apps/CmsproTurn/Tests/Feature/TurnRemotedesktopTest.php`
    - `php artisan test app/Apps/CmsproTurn/Tests/Feature/ExtensionsInjectTest.php`
    （分开运行，避免超时强杀）。
-3. 测试须覆盖：页面 200 与权限 403、配置保存成功/必填缺失 40201/422、密钥留空不改、非法端口范围、拓展页注入存在与无权限不注入、面板页可访问。
+3. 测试须覆盖：页面 200 与权限 403、配置保存成功与业务校验错误（40001）、密钥留空不改、非法端口/中继区间/密钥长度/日志级别等边界校验、普通请求（不带 Accept）返回 JSON 而非 302 重定向、仅查看权限不返回密钥明文、`status` 字段与 `enabled` 同步、拓展启停与安装成功路径、远程同步成功与失败不回写、拓展页注入存在与无权限不注入、面板页可访问。
 4. 联调验收：安装本地服务 → 安装 `turnserver` 拓展 → 保存配置 → 远程对接同步 → 远程桌面 TURN 健康探测通过 → WebRTC 实际中转成功。
 5. 文档同步：`doc/` 下特性清单、使用指南、扩展指南与本 SOP 随功能变更更新。
 6. Git：在应用目录内提交，仅 `git add` 本次涉及文件，不自动 push。
@@ -176,3 +181,10 @@ turnserver 拓展（Go + pion/turn）
 - `ExtensionPackageService::install()` 有本地服务应用版本闸门（50021）。
 - 响应注入依赖本地服务拓展页的 DOM 结构，页面改版需回归注入测试。
 - Go TURN 服务端性能与 TLS（5349）尚未纳入一期，后续版本补充。
+
+## 13. 变更记录
+
+| 版本 | 日期 | 说明 |
+| --- | --- | --- |
+| 1.0.1 | 2026-12-21 | 验收整改：API 路由组强制 JSON 响应；页面统一 `$.ajaxSetup` 与 401/错误消息处理；配置表补充 `status` 字段；设置页迁移至 `/admin/cmspro/turn/settings`（旧 `/config` 302 重定向）；节点密钥按权限脱敏；远程同步使用事务并记录关键业务日志；三页/面板 UI 与交互规范化 |
+| 1.0.0 | 2026-12-21 | 首个版本：独立菜单、配置下发闭环、本地服务拓展页入口注入、iframe 精简面板、远程桌面 TURN 节点同步 |

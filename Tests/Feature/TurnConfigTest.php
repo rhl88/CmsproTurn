@@ -6,8 +6,11 @@ use App\Apps\CmsproTurn\Install;
 use App\Apps\CmsproTurn\Models\TurnSetting;
 use App\Apps\CmsproTurn\ServiceProvider as TurnServiceProvider;
 use App\Apps\CmsproTurn\Services\LocalserviceBridge;
+use App\Apps\CmsproTurn\Services\TurnConfigService;
 use App\Apps\CmsproTurn\Services\TurnProbeService;
 use App\Enums\Status;
+use App\Models\AdminPermission;
+use App\Models\AdminRole;
 use App\Models\AdminUser;
 use Database\Seeders\AdminMenuSeeder;
 use Database\Seeders\AdminPermissionSeeder;
@@ -63,6 +66,55 @@ class TurnConfigTest extends TestCase
             'password' => bcrypt('password'),
             'status' => Status::ENABLED,
         ]);
+    }
+
+    /**
+     * 构造仅拥有 cmspro.turn.view 权限的普通管理员。
+     */
+    protected function makeViewOnlyUser(): AdminUser
+    {
+        $permission = AdminPermission::firstOrCreate(
+            ['code' => 'cmspro.turn.view'],
+            ['name' => '查看 TURN 服务', 'module' => 'cmspro.turn', 'app_id' => 'cmspro.turn', 'status' => Status::ENABLED]
+        );
+        $role = AdminRole::create([
+            'name' => 'TURN 只读角色',
+            'code' => 'turn_viewer_' . uniqid(),
+            'description' => '仅查看 TURN 服务',
+            'parent_id' => 1,
+            'sort' => 0,
+            'status' => Status::ENABLED,
+        ]);
+        $role->permissions()->attach($permission->id);
+
+        $user = AdminUser::create([
+            'username' => 'viewer_turn_' . uniqid(),
+            'name' => '只读用户',
+            'password' => bcrypt('password'),
+            'status' => Status::ENABLED,
+        ]);
+        $user->roles()->attach($role->id);
+
+        return $user;
+    }
+
+    /**
+     * 合法的基础提交载荷。
+     */
+    protected function validPayload(array $override = []): array
+    {
+        return array_merge([
+            'enabled' => 1,
+            'listen_host' => '0.0.0.0',
+            'listen_port' => 3478,
+            'public_ip' => '',
+            'realm' => 'cmspro.turn',
+            'auth_secret' => '',
+            'relay_min_port' => 49160,
+            'relay_max_port' => 49200,
+            'allow_tcp' => 1,
+            'log_level' => 'info',
+        ], $override);
     }
 
     protected function mockBridge(bool $installed = true): void
@@ -126,6 +178,8 @@ class TurnConfigTest extends TestCase
         $this->assertSame(3479, (int) $setting->listen_port);
         $this->assertSame('turn.example.com', $setting->public_ip);
         $this->assertSame('debug', $setting->log_level);
+        // status 基础字段与 enabled 同步
+        $this->assertSame(1, (int) $setting->status);
 
         $configPath = storage_path('app_cmspro_turn_test/config/turn.json');
         $this->assertFileExists($configPath);
@@ -287,6 +341,102 @@ class TurnConfigTest extends TestCase
             ->assertJsonPath('code', 0)
             ->assertJsonPath('data.local_service.ok', true)
             ->assertJsonPath('data.local_service.action', 'stop');
+    }
+
+    public function test_保存配置时status字段与enabled同步(): void
+    {
+        $this->mockBridge();
+
+        $this->actingAs($this->admin, 'admin')
+            ->putJson('/api/admin/cmspro/turn/config', $this->validPayload(['enabled' => 1]))
+            ->assertStatus(200)
+            ->assertJsonPath('code', 0);
+        $this->assertSame(1, (int) TurnSetting::query()->first()->status);
+
+        $this->actingAs($this->admin, 'admin')
+            ->putJson('/api/admin/cmspro/turn/config', $this->validPayload(['enabled' => 0]))
+            ->assertStatus(200)
+            ->assertJsonPath('code', 0);
+        $this->assertSame(0, (int) TurnSetting::query()->first()->status);
+    }
+
+    public function test_必填为空与边界非法值均返回业务校验错误且不落库(): void
+    {
+        $this->mockBridge();
+
+        $invalidCases = [
+            '监听地址为空' => ['listen_host' => ''],
+            '监听地址非法字符' => ['listen_host' => 'bad host!'],
+            '公网地址非法字符' => ['public_ip' => 'bad host!'],
+            '监听端口非法' => ['listen_port' => 65536],
+            '日志级别非法' => ['log_level' => 'trace'],
+            '密钥过短' => ['auth_secret' => 'short'],
+            '密钥过长' => ['auth_secret' => str_repeat('a', 129)],
+            '中继区间超过1000' => ['relay_min_port' => 49160, 'relay_max_port' => 50161],
+            '监听端口落入中继区间' => ['listen_port' => 49170],
+            '中继端口越界' => ['relay_min_port' => 1023],
+            '认证域含空白' => ['realm' => 'cmspro turn'],
+        ];
+
+        foreach ($invalidCases as $label => $override) {
+            $this->actingAs($this->admin, 'admin')
+                ->putJson('/api/admin/cmspro/turn/config', $this->validPayload($override))
+                ->assertStatus(200)
+                ->assertJsonPath('code', 40001);
+        }
+
+        $setting = TurnSetting::query()->first();
+        $this->assertSame(3478, (int) $setting->listen_port);
+        $this->assertSame('0.0.0.0', $setting->listen_host);
+        $this->assertSame('info', $setting->log_level);
+        $this->assertSame('cmspro.turn', $setting->realm);
+    }
+
+    public function test_普通PUT请求非法载荷返回JSON响应而不重定向(): void
+    {
+        $this->mockBridge();
+
+        // 已登录：普通 PUT（不带 Accept: application/json）仍按 JSON 返回业务错误
+        $res = $this->actingAs($this->admin, 'admin')
+            ->put('/api/admin/cmspro/turn/config', $this->validPayload(['listen_port' => 0]))
+            ->assertStatus(200);
+        $this->assertStringContainsString('application/json', (string) $res->headers->get('Content-Type'));
+        $payload = json_decode((string) $res->getContent(), true);
+        $this->assertIsArray($payload);
+        $this->assertSame(40001, $payload['code'] ?? null);
+        $this->assertSame(3478, (int) TurnSetting::query()->first()->listen_port);
+    }
+
+    public function test_未登录普通GET与POST请求接口返回401JSON而不重定向(): void
+    {
+        foreach ([['GET', '/api/admin/cmspro/turn/overview'], ['POST', '/api/admin/cmspro/turn/extension/start']] as [$method, $uri]) {
+            $request = $method === 'GET' ? $this->get($uri) : $this->post($uri);
+            $res = $request->assertStatus(401);
+            $this->assertStringContainsString('application/json', (string) $res->headers->get('Content-Type'));
+            $this->assertIsArray(json_decode((string) $res->getContent(), true));
+        }
+    }
+
+    public function test_仅查看权限用户读取配置不返回密钥明文且不能保存(): void
+    {
+        $this->mockBridge();
+        $viewer = $this->makeViewOnlyUser();
+        $secret = (string) app(TurnConfigService::class)->current()->auth_secret;
+
+        $res = $this->actingAs($viewer, 'admin')
+            ->getJson('/api/admin/cmspro/turn/config')
+            ->assertStatus(200)
+            ->assertJsonPath('code', 0)
+            ->assertJsonPath('data.setting.secret_set', true)
+            ->assertJsonPath('data.setting.listen_port', 3478);
+        $this->assertArrayNotHasKey('auth_secret', (array) $res->json('data.setting'));
+        $this->assertStringNotContainsString($secret, (string) $res->getContent());
+
+        $this->actingAs($viewer, 'admin')
+            ->putJson('/api/admin/cmspro/turn/config', $this->validPayload(['listen_port' => 3479]))
+            ->assertStatus(403)
+            ->assertJsonPath('code', 40101);
+        $this->assertSame(3478, (int) TurnSetting::query()->first()->listen_port);
     }
 
     public function test_无权限用户无法保存配置(): void

@@ -19,8 +19,10 @@ class TurnConfigService
     {
         $setting = TurnSetting::query()->orderBy('id')->first();
         if (! $setting) {
+            $defaults = $this->defaults();
             $setting = new TurnSetting();
-            $setting->forceFill(array_merge($this->defaults(), [
+            $setting->forceFill(array_merge($defaults, [
+                'status' => (int) ((bool) ($defaults['enabled'] ?? false)),
                 'auth_secret' => $this->generateSecret(),
                 'create_time' => now(),
                 'update_time' => now(),
@@ -141,6 +143,7 @@ class TurnConfigService
         }
 
         $attrs = [
+            'status' => $enabled,
             'enabled' => $enabled,
             'listen_host' => $listenHost,
             'listen_port' => $listenPort,

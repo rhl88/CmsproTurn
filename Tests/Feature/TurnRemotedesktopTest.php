@@ -87,12 +87,18 @@ class TurnRemotedesktopTest extends TestCase
 
     public function test_未填写公网地址时节点信息未就绪且同步返回业务错误(): void
     {
-        $this->actingAs($this->admin, 'admin')
+        $secret = (string) app(\App\Apps\CmsproTurn\Services\TurnConfigService::class)->current()->auth_secret;
+
+        // status 接口不返回密钥明文（仅返回掩码）
+        $res = $this->actingAs($this->admin, 'admin')
             ->getJson('/api/admin/cmspro/turn/remotedesktop/status')
             ->assertStatus(200)
             ->assertJsonPath('code', 0)
             ->assertJsonPath('data.node.ready', false)
-            ->assertJsonPath('data.node.urls', []);
+            ->assertJsonPath('data.node.urls', [])
+            ->assertJsonPath('data.node.secret', '')
+            ->assertJsonPath('data.node.secret_masked', '********');
+        $this->assertStringNotContainsString($secret, (string) $res->getContent());
 
         $this->actingAs($this->admin, 'admin')
             ->postJson('/api/admin/cmspro/turn/remotedesktop/sync')
@@ -118,6 +124,13 @@ class TurnRemotedesktopTest extends TestCase
             ->assertJsonPath('data.urls.1', 'turn:turn.example.com:3478?transport=tcp');
         $secret = (string) $info->json('data.secret');
         $this->assertNotSame('', $secret);
+
+        // 查看权限可访问的 status 接口不返回密钥明文
+        $statusRes = $this->actingAs($this->admin, 'admin')
+            ->getJson('/api/admin/cmspro/turn/remotedesktop/status')
+            ->assertStatus(200)
+            ->assertJsonPath('data.node.secret', '');
+        $this->assertStringNotContainsString($secret, (string) $statusRes->getContent());
 
         $server = new TurnServer();
         $server->forceFill(['id' => 88]);
@@ -148,6 +161,29 @@ class TurnRemotedesktopTest extends TestCase
         $this->assertSame(88, (int) $setting->remote_server_id);
         $this->assertNotNull($setting->remote_synced_at);
         $this->assertStringContainsString('#88', (string) $setting->remote_sync_message);
+    }
+
+    public function test_远程同步失败时不回写同步记录(): void
+    {
+        $this->updateSetting([
+            'public_ip' => 'turn.example.com',
+            'listen_port' => 3478,
+            'allow_tcp' => true,
+            'enabled' => true,
+        ]);
+
+        $this->mock(TurnService::class, function ($mock) {
+            $mock->shouldReceive('create')->once()->andThrow(new \RuntimeException('remote error'));
+        });
+
+        $this->actingAs($this->admin, 'admin')
+            ->postJson('/api/admin/cmspro/turn/remotedesktop/sync')
+            ->assertStatus(200)
+            ->assertJsonPath('code', 50001);
+
+        $setting = TurnSetting::query()->first();
+        $this->assertSame(0, (int) $setting->remote_server_id);
+        $this->assertNull($setting->remote_synced_at);
     }
 
     public function test_无权限用户不能同步与查看节点密钥(): void
