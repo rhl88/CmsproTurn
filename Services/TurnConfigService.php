@@ -236,11 +236,15 @@ class TurnConfigService
 
     /**
      * 下发到本地服务拓展的 config 字段内容（仅启动控制，不含密钥）。
+     *
+     * user_session 固定为 false：turnserver 是纯服务端网络守护进程，不需要图形桌面会话；
+     * Linux 下本地服务若按图形桌面用户降权启动，会读不到属主为 Web 用户、权限 0600 的 turn.json。
      */
     public function extensionConfigPayload(TurnSetting $setting): array
     {
         return [
             'autostart' => (bool) $setting->enabled,
+            'user_session' => false,
             'args' => ['--config', $this->configPath()],
             'env' => new \stdClass(),
         ];

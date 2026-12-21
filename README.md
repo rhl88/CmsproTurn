@@ -1,6 +1,6 @@
 # TURN 服务 应用文档
 
-> 应用ID：`cmspro.turn` | 文档版本：1.0.1 | 应用版本：1.0.1 | 依赖：PHP ≥ 8.3, CmsPro ≥ 5.1.1, 应用 `cmspro.localservice`
+> 应用ID：`cmspro.turn` | 文档版本：1.0.2 | 应用版本：1.0.2 | 依赖：PHP ≥ 8.3, CmsPro ≥ 5.1.1, 应用 `cmspro.localservice`
 
 - 官方地址：https://www.cmspro.cn/apps/cmspro.turn
 - 本应用基于 CmsPro v5 运行，请先安装 [CMSPRO](https://www.cmspro.cn/help/2)
@@ -55,5 +55,6 @@ CmsproTurn/
 
 | 版本 | 日期 | 说明 |
 |------|------|------|
+| 1.0.2 | 2026-12-21 | 修复 Linux 下点击启动后进程未运行：概览「启动/重启」先确保启用状态与 `turn.json` 存在，并向本地服务下发 `autostart=true` 的拓展配置后再启停（此前仅切 `status=1`，`autostart=false` 时守护不会拉起进程）；下发配置固定 `user_session=false`，避免 Linux 桌面环境下被降权为桌面用户而读不到 `0600` 的 `turn.json` |
 | 1.0.1 | 2026-12-21 | 验收整改：API 路由组强制 JSON 响应；页面统一 `$.ajaxSetup` 与 401/错误消息处理；配置表补充 `status` 字段；设置页迁移至 `/admin/cmspro/turn/settings`（保留 `/config` 重定向）；节点密钥按权限脱敏；远程同步使用事务；关键业务操作记录日志；面板/设置/远程对接页 UI 与交互规范化 |
 | 1.0.0 | 2026-12-21 | 首个版本：独立菜单、配置下发闭环、本地服务拓展页入口注入、iframe 精简面板、远程桌面 TURN 节点同步 |

@@ -137,6 +137,11 @@ class TurnRuntimeService
 
     public function startExtension(): array
     {
+        $prepared = $this->prepareRunConfig();
+        if (($prepared['code'] ?? -1) !== 0) {
+            return $this->logResult('启动', $prepared);
+        }
+
         return $this->logResult('启动', $this->bridge->start());
     }
 
@@ -147,7 +152,53 @@ class TurnRuntimeService
 
     public function restartExtension(): array
     {
+        $prepared = $this->prepareRunConfig();
+        if (($prepared['code'] ?? -1) !== 0) {
+            return $this->logResult('重启', $prepared);
+        }
+
         return $this->logResult('重启', $this->bridge->restart());
+    }
+
+    /**
+     * 启动/重启前补齐运行条件：本地服务 extrun 只拉起 status=1 且 config.autostart=true 的拓展。
+     * 仅调用 ExtensionPackageService::start() 只会把 status 置 1，autostart 仍为 false 时进程不会启动，
+     * 因此这里先确保：
+     * - 拓展已安装；
+     * - 设置 enabled/status 置 1 并写出运行时配置文件 turn.json；
+     * - 把 autostart/args/user_session 下发到本地服务拓展配置并置 status=1。
+     */
+    protected function prepareRunConfig(): array
+    {
+        $state = $this->bridge->extensionState();
+        if (empty($state['installed'])) {
+            return ApiResponse::error(40003, '该拓展未安装，无法启动');
+        }
+
+        $setting = $this->config->current();
+        if (! is_file($this->config->configPath())) {
+            try {
+                $this->config->writeRuntimeFile($setting);
+            } catch (\Throwable $e) {
+                return ApiResponse::error(50001, '运行时配置文件写入失败：' . $e->getMessage());
+            }
+        }
+
+        // 先在内存中置为启用，下发载荷的 autostart 才会是 true；下发成功后再落库，避免失败留下「已启用」假象
+        $setting->fill(['enabled' => 1, 'status' => 1]);
+        $res = $this->bridge->applyExtensionConfig(
+            $this->config->extensionConfigPayload($setting),
+            1
+        );
+        if (($res['code'] ?? -1) !== 0) {
+            return ApiResponse::error(
+                50003,
+                '启动失败：写入本地服务拓展配置失败' . (isset($res['message']) && $res['message'] !== '' ? '（' . $res['message'] . '）' : '')
+            );
+        }
+        $setting->save();
+
+        return ApiResponse::success(['enabled' => true], '运行配置已就绪');
     }
 
     /**
