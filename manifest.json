@@ -1,0 +1,86 @@
+{
+    "id": "cmspro.turn",
+    "name": "TURN 服务",
+    "description": "标准 WebRTC TURN 中继服务可视化管理：经本地服务拓展运行与守护 Go TURN 服务，提供配置下发、启停控制、状态监控，并可与远程桌面应用对接本机中继节点",
+    "version": "1.0.0",
+    "author": "CmsPro",
+    "icon": "fa fa-exchange",
+    "require": {
+        "php": ">=8.3",
+        "cmspro": ">=5.1.1"
+    },
+    "dependencies": {
+        "app_ids": [
+            "cmspro.localservice"
+        ],
+        "versions": []
+    },
+    "providers": [
+        "ServiceProvider"
+    ],
+    "install": "Install",
+    "menus": [
+        {
+            "title": "TURN 服务",
+            "icon": "fa fa-exchange",
+            "code": "admin_cmspro_turn",
+            "order": 97,
+            "children": [
+                {
+                    "title": "服务概览",
+                    "icon": "fa fa-dashboard",
+                    "path": "/admin/cmspro/turn",
+                    "code": "admin_cmspro_turn_dashboard",
+                    "order": 1
+                },
+                {
+                    "title": "服务配置",
+                    "icon": "fa fa-cog",
+                    "path": "/admin/cmspro/turn/config",
+                    "code": "admin_cmspro_turn_config",
+                    "order": 2
+                },
+                {
+                    "title": "远程对接",
+                    "icon": "fa fa-desktop",
+                    "path": "/admin/cmspro/turn/remotedesktop",
+                    "code": "admin_cmspro_turn_remotedesktop",
+                    "order": 3
+                }
+            ]
+        }
+    ],
+    "permissions": [
+        {
+            "code": "cmspro.turn.manage",
+            "name": "TURN 服务管理"
+        },
+        {
+            "code": "cmspro.turn.view",
+            "name": "查看 TURN 服务"
+        }
+    ],
+    "runtime_files": [
+        {
+            "key": "runtime_config",
+            "name": "TURN 运行配置",
+            "dir": "app_cmspro_turn/config",
+            "type": "cert",
+            "description": "TURN 服务运行配置文件（含认证密钥），由应用自动生成，禁止删除",
+            "cleanable": false,
+            "strategy": "protected",
+            "protected": true
+        },
+        {
+            "key": "runtime_logs",
+            "name": "TURN 服务日志",
+            "dir": "app_cmspro_turn/logs",
+            "type": "log",
+            "description": "TURN 服务进程日志文件",
+            "cleanable": true,
+            "strategy": "ttl",
+            "ttl_days": 30,
+            "protected": false
+        }
+    ]
+}

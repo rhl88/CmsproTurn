@@ -1,0 +1,11 @@
+# 版本控制（目录项必须带尾部 /）
+.git/
+.gitignore
+
+# 测试用例
+Tests/
+
+# Go 拓展构建产物（按平台打包时由构建流程单独生成）
+ext-src/turn/turnserver.exe
+ext-src/turn/bin/
+ext-src/turn/dist/

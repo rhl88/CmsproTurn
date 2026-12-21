@@ -1,0 +1,8 @@
+{
+    "name": "turnserver",
+    "title": "TURN 中继服务",
+    "version": "1.0.0",
+    "description": "标准 WebRTC TURN 中继服务（Go + pion/turn）：支持 TURN REST 临时凭证认证、UDP/TCP 监听与中继端口范围，并暴露本机状态接口",
+    "platform": "windows",
+    "entry": "turnserver.exe"
+}
