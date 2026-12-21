@@ -17,7 +17,7 @@
 4. `Controllers/Admin/ConfigController.php` 的 `only([...])` 加入新字段；
 5. `Services/RemotedesktopSyncService.php` 如涉及节点参数同步调整 `nodeInfo()`；
 6. `Views/Admin/config/index.blade.php` 表单增加控件（标签 ≤5 个汉字，说明放 `data-tips`）；
-7. `ext-src/turn/main.go` 的 `Config` 结构体与校验同步字段；
+7. `app/Apps/CmsproLocalservice/ext-src/turn/main.go` 的 `Config` 结构体与校验同步字段；
 8. 补充测试并更新本目录文档。
 
 ## 3. 新增面板或页面
@@ -48,7 +48,7 @@
 
 ## 6. Go 拓展维护
 
-- 源码：`ext-src/turn/`，依赖 `github.com/pion/turn/v4`；
+- 源码：`app/Apps/CmsproLocalservice/ext-src/turn/`（本地服务 `.exportignore` 排除 `ext-src/`），依赖 `github.com/pion/turn/v4`；
 - 认证：`turn.LongTermTURNRESTAuthHandler(authSecret, logger)`，与远程桌面凭证签发规则一致；
 - 中继：`turn.RelayAddressGeneratorPortRange` 限制中继端口区间；
 - 状态接口：`GET /status`、`GET /healthz`，字段变更时同步 `Views/Admin/dashboard/index.blade.php` 与 `panel/index.blade.php` 的渲染逻辑；

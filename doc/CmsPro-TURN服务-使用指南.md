@@ -7,7 +7,7 @@
 
 ## 2. 安装 TURN 拓展
 
-1. 版本服务器「服务拓展」需已上架标识为 `turnserver` 的拓展包（按平台打包，见 `ext-src/turn/README.md`）。
+1. 版本服务器「服务拓展」需已上架标识为 `turnserver` 的拓展包（按平台打包，见 `app/Apps/CmsproLocalservice/ext-src/turn/README.md`）。
 2. 进入后台「TURN 服务 → 服务概览」，点击「安装/更新拓展」。
 3. 安装完成后系统自动写入拓展运行配置（`autostart` + `--config` 路径）并启动 TURN 进程。
 4. 也可在「系统 → 本地服务 → 拓展管理」的「已安装」列表中点击 `turnserver` 行的「TURN 管理」打开同一面板。

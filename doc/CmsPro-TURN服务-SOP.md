@@ -12,7 +12,7 @@
 | `CmsproTurn`（本应用） | 配置管理、运行控制、状态探测、监控、与远程桌面对接、拓展管理页 iframe 面板入口 | 本次新建（白名单内） |
 | `CmsproLocalservice` | 拓展包在线安装、`autostart` 进程守护、启停/重启、Go HTTP API | **不改**，仅调用其公开 Service |
 | `CmsproRemotedesktop` | TURN 节点表 `app_cmspro_remotedesktop_turn_servers`、REST 临时凭证签发、健康探测 | **不改**，仅调用其公开 Service |
-| `turnserver` 拓展（Go） | 实际 TURN 中继进程，读取运行配置文件，监听 3478/udp+tcp，校验 REST 临时凭证 | 本次新建（源码位于本应用 `ext-src/turn/`） |
+| `turnserver` 拓展（Go） | 实际 TURN 中继进程，读取运行配置文件，监听 3478/udp+tcp，校验 REST 临时凭证 | 本次新建（源码统一位于 `CmsproLocalservice/ext-src/turn/`） |
 
 核心约束：`CmsproRemotedesktop\Services\TurnService` 按 TURN REST API 约定签发临时凭证：
 `username = 过期时间戳:身份标识`，`password = base64(HMAC-SHA1(secret, username))`。
@@ -146,7 +146,7 @@ turnserver 拓展（Go + pion/turn）
 
 ## 10. Go 拓展 `turnserver`
 
-源码目录：`app/Apps/CmsproTurn/ext-src/turn/`（不放入 `CmsproLocalservice/ext-src/`，避免改动本地服务目录）。
+源码目录：`app/Apps/CmsproLocalservice/ext-src/turn/`（统一放在本地服务 `ext-src/` 目录；本地服务 `.exportignore` 已排除 `ext-src/`，不会进入本地服务应用导出包）。
 
 - 技术：Go + `github.com/pion/turn/v4`，单二进制，支持 windows / linux / linux-arm64。
 - 启动：`turnserver --config <config.json>`；配置路径也可由环境变量 `CMSPRO_TURN_CONFIG` 指定。

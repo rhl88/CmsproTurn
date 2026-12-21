@@ -2,5 +2,3 @@
 *.exe
 *.bak
 *.tmp
-ext-src/turn/bin/
-ext-src/turn/dist/

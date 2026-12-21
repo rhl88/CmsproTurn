@@ -23,9 +23,10 @@ CmsproTurn/
 ├── Routes/                      admin.php / admin_api.php
 ├── Views/Admin/                 概览、配置、远程对接、面板、注入脚本片段
 ├── Tests/                       应用级测试
-├── doc/                         SOP、特性清单、使用指南、扩展指南
-└── ext-src/turn/                Go TURN 拓展源码（pion/turn）
+└── doc/                         SOP、特性清单、使用指南、扩展指南
 ```
+
+> `turnserver` Go 拓展源码统一维护在 `app/Apps/CmsproLocalservice/ext-src/turn/`，发布包输出到其 `dist/` 目录。
 
 ## 快速开始
 
