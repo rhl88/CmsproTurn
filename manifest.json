@@ -2,7 +2,7 @@
     "id": "cmspro.turn",
     "name": "TURN 服务",
     "description": "标准 WebRTC TURN 中继服务可视化管理：经本地服务拓展运行与守护 Go TURN 服务，提供配置下发、启停控制、状态监控，并可与远程桌面应用对接本机中继节点",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "author": "CmsPro",
     "icon": "fa fa-exchange",
     "require": {

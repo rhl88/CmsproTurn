@@ -1,6 +1,6 @@
 # CmsPro TURN 服务 · 开发与实施 SOP
 
-> 应用 ID：`cmspro.turn` ｜ 应用目录：`app/Apps/CmsproTurn/` ｜ 版本：1.0.2
+> 应用 ID：`cmspro.turn` ｜ 应用目录：`app/Apps/CmsproTurn/` ｜ 版本：1.0.3
 > 适用系统：CmsPro v5.1.1+ / PHP 8.3+ ｜ 依赖应用：`cmspro.localservice`
 
 ## 1. 目标与边界
@@ -186,6 +186,7 @@ turnserver 拓展（Go + pion/turn）
 
 | 版本 | 日期 | 说明 |
 | --- | --- | --- |
+| 1.0.3 | 2026-12-21 | 接入本地服务通用拓展运行时：`LocalserviceBridge` 改为调用 `CmsproLocalservice\Services\ExtensionRuntimeService`（状态/安装/启停/配置下发/日志均走通用服务，公开方法名与返回结构不变），新增 `logs()` 读取守护捕获日志；配合本地服务 1.8.56（Go 1.5.19）获得统一状态机、健康探测与诊断透传；34 个测试全部通过 |
 | 1.0.2 | 2026-12-21 | 修复 Linux 下点击启动后进程未运行：概览「启动/重启」先确保启用状态与 `turn.json` 存在，并向本地服务下发 `autostart=true` 的拓展配置后再启停；下发配置固定 `user_session=false`，避免 Linux 桌面环境下被降权为桌面用户而读不到 `0600` 的 `turn.json` |
 | 1.0.1 | 2026-12-21 | 验收整改：API 路由组强制 JSON 响应；页面统一 `$.ajaxSetup` 与 401/错误消息处理；配置表补充 `status` 字段；设置页迁移至 `/admin/cmspro/turn/settings`（旧 `/config` 302 重定向）；节点密钥按权限脱敏；远程同步使用事务并记录关键业务日志；三页/面板 UI 与交互规范化 |
 | 1.0.0 | 2026-12-21 | 首个版本：独立菜单、配置下发闭环、本地服务拓展页入口注入、iframe 精简面板、远程桌面 TURN 节点同步 |
