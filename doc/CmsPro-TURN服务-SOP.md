@@ -1,6 +1,6 @@
 # CmsPro TURN 服务 · 开发与实施 SOP
 
-> 应用 ID：`cmspro.turn` ｜ 应用目录：`app/Apps/CmsproTurn/` ｜ 版本：1.0.4
+> 应用 ID：`cmspro.turn` ｜ 应用目录：`app/Apps/CmsproTurn/` ｜ 版本：1.0.5
 > 适用系统：CmsPro v5.1.1+ / PHP 8.3+ ｜ 依赖应用：`cmspro.localservice`
 
 ## 1. 目标与边界
@@ -86,7 +86,7 @@ turnserver 拓展（Go + pion/turn）
 - 仅处理路径为 `admin/cmspro/localservice/extensions` 且状态 200 的 `text/html` 响应；
 - 仅对拥有 `cmspro.turn.manage` 权限的登录管理员注入；
 - 在 `</body>` 前插入 `Views/Admin/partials/extension-inject.blade.php` 渲染的脚本片段（带 `data-cmspro-turn-inject` 标记，防重复注入）；
-- 脚本内容：① 在页面卡片标题栏右侧追加「TURN 服务管理」按钮；② `MutationObserver` 监听 Layui 已安装表格，找到 `name = turnserver` 的行并在操作列追加「TURN 管理」按钮；③ 点击以 `layer.open({type:2})` iframe 打开 `/admin/cmspro/turn/panel?embed=1`；④ 监听面板 `postMessage` 关闭弹层；⑤ 整体 try/catch，页面改版时静默失效，不影响本地服务原功能。
+- 脚本内容：`MutationObserver` 监听 Layui 已安装表格，找到 `name = turnserver` 的行并在操作列追加「TURN 管理」按钮（仅在行内操作列显示，页面顶部/标题栏不注入额外按钮）；点击以 `layer.open({type:2})` iframe 打开 `/admin/cmspro/turn/panel?embed=1`；监听面板 `postMessage` 关闭弹层；整体 try/catch，页面改版时静默失效，不影响本地服务原功能。
 
 **风险说明**：该方式与本地服务页面 DOM 弱耦合；若后续允许修改本地服务，可替换为正式的面板注册点，本应用面板页无需改动。
 
@@ -186,6 +186,7 @@ turnserver 拓展（Go + pion/turn）
 
 | 版本 | 日期 | 说明 |
 | --- | --- | --- |
+| 1.0.5 | 2026-12-21 | 拓展管理页入口收敛：移除页面卡片标题栏的「TURN 服务管理」按钮，仅保留 `turnserver` 行操作列内的「TURN 管理」按钮；本地服务应用扩展指南 5.5 同步约定「后续新增拓展相关功能按钮只允许放对应拓展行操作列，禁止顶部/全局注入」；35 个测试全部通过 |
 | 1.0.4 | 2026-12-21 | 修复 `turnserver` 拓展卸载后本地服务「拓展管理」页仍显示「TURN 服务管理」入口：`InjectExtensionsPage` 注入前经 `LocalserviceBridge::extensionState()` 校验拓展已安装（`installed` 为真）才注入，卸载后不再注入；新增「TURN 拓展已卸载时不注入入口脚本」测试，35 个测试全部通过 |
 | 1.0.3 | 2026-12-21 | 接入本地服务通用拓展运行时：`LocalserviceBridge` 改为调用 `CmsproLocalservice\Services\ExtensionRuntimeService`（状态/安装/启停/配置下发/日志均走通用服务，公开方法名与返回结构不变），新增 `logs()` 读取守护捕获日志；配合本地服务 1.8.56（Go 1.5.19）获得统一状态机、健康探测与诊断透传；34 个测试全部通过 |
 | 1.0.2 | 2026-12-21 | 修复 Linux 下点击启动后进程未运行：概览「启动/重启」先确保启用状态与 `turn.json` 存在，并向本地服务下发 `autostart=true` 的拓展配置后再启停；下发配置固定 `user_session=false`，避免 Linux 桌面环境下被降权为桌面用户而读不到 `0600` 的 `turn.json` |

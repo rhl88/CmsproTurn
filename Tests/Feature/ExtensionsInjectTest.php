@@ -62,7 +62,9 @@ class ExtensionsInjectTest extends TestCase
             ->get('/admin/cmspro/localservice/extensions')
             ->assertStatus(200)
             ->assertSee('data-cmspro-turn-inject', false)
-            ->assertSee('TURN 服务管理', false)
+            ->assertSee('TURN 管理', false)
+            ->assertDontSee('data-cmspro-turn-header', false)
+            ->assertDontSee('injectHeaderButton', false)
             ->assertSee('/admin/cmspro/turn/panel', false)
             ->assertSee('cmspro-turn-close', false);
 
@@ -87,7 +89,7 @@ class ExtensionsInjectTest extends TestCase
 
         $content = (string) $res->getContent();
         $this->assertStringNotContainsString('data-cmspro-turn-inject', $content);
-        $this->assertStringNotContainsString('TURN 服务管理', $content);
+        $this->assertStringNotContainsString('TURN 管理', $content);
     }
 
     public function test_无权限用户访问本地服务拓展页不注入脚本(): void

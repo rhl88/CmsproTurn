@@ -26,7 +26,7 @@
 
 - 独立菜单页面：在 `manifest.json` 的 `menus.children` 增加项，在 `Routes/admin.php` 增加路由，新建控制器与 `Views/Admin/{module}/index.blade.php`；应用设置页按约定使用路径 `/admin/{app_id}/settings` 与 `Views/Admin/settings/index.blade.php`；
 - iframe 精简面板（`/admin/cmspro/turn/panel`）：保持无后台布局，只依赖面板自身样式；通过 `postMessage({type:'cmspro-turn-close'})` 请求父页面关闭弹层；
-- 本地服务拓展页的注入脚本在 `Views/Admin/partials/extension-inject.blade.php`，所有 DOM 操作包在 try/catch 中；修改后运行 `ExtensionsInjectTest` 回归。
+- 本地服务拓展页的注入脚本在 `Views/Admin/partials/extension-inject.blade.php`，所有 DOM 操作包在 try/catch 中；修改后运行 `ExtensionsInjectTest` 回归；拓展专属功能按钮只允许注入对应拓展行的操作列，禁止在页面顶部/标题栏等全局位置追加按钮（该约定同样适用于后续新增的拓展相关按钮）。
 
 ## 4. 本地服务协作接口
 

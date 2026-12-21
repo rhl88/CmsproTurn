@@ -48,19 +48,6 @@
         return a;
     }
 
-    function injectHeaderButton() {
-        if (document.querySelector('[data-cmspro-turn-header]')) return;
-        var header = document.querySelector('.pear-container .layui-card-header') || document.querySelector('.layui-card-header');
-        if (!header) return;
-        var wrap = document.createElement('span');
-        wrap.setAttribute('data-cmspro-turn-header', '1');
-        wrap.style.cssText = 'float:right;margin-right:12px;';
-        var btn = makeBtn('layui-btn layui-btn-xs layui-btn-normal', 'TURN 服务管理');
-        btn.style.marginTop = '10px';
-        wrap.appendChild(btn);
-        header.appendChild(wrap);
-    }
-
     function injectRowButtons() {
         var cells = document.querySelectorAll('.layui-table-body td[data-field="name"]');
         for (var i = 0; i < cells.length; i++) {
@@ -85,7 +72,6 @@
         setTimeout(function () {
             scheduled = false;
             try {
-                injectHeaderButton();
                 injectRowButtons();
             } catch (e) {}
         }, 200);
@@ -93,7 +79,6 @@
 
     function start() {
         try {
-            injectHeaderButton();
             injectRowButtons();
         } catch (e) {}
         try {
