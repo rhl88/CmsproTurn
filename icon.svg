@@ -1,7 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
-    <rect width="120" height="120" rx="24" fill="#1e9fff"/>
-    <circle cx="34" cy="44" r="12" fill="none" stroke="#ffffff" stroke-width="6"/>
-    <circle cx="86" cy="76" r="12" fill="none" stroke="#ffffff" stroke-width="6"/>
-    <path d="M44 40 C64 34, 76 46, 78 64" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
-    <path d="M76 80 C56 86, 44 74, 42 56" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-labelledby="turnTitle turnDesc">
+  <title id="turnTitle">TURN 服务</title>
+  <desc id="turnDesc">蓝色渐变圆角底板，中心为 TURN 中继枢纽节点，左右两端节点通过环形双向箭头经枢纽转发流量</desc>
+  <defs>
+    <linearGradient id="turnBg" x1="10" y1="6" x2="110" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5ad1ff"/>
+      <stop offset="0.48" stop-color="#1e9fff"/>
+      <stop offset="1" stop-color="#0a4cc0"/>
+    </linearGradient>
+    <linearGradient id="turnGloss" x1="60" y1="0" x2="60" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="turnCoreGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.42"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="turnRing" x1="30" y1="24" x2="92" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.98"/>
+      <stop offset="1" stop-color="#d9f1ff" stop-opacity="0.86"/>
+    </linearGradient>
+    <filter id="turnShadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="2.4" stdDeviation="2.6" flood-color="#06357f" flood-opacity="0.38"/>
+    </filter>
+    <clipPath id="turnClip">
+      <rect width="120" height="120" rx="27"/>
+    </clipPath>
+  </defs>
+
+  <!-- 底板：蓝色渐变 + 顶部高光 + 内亮边 -->
+  <rect width="120" height="120" rx="27" fill="url(#turnBg)"/>
+  <g clip-path="url(#turnClip)">
+    <rect width="120" height="120" fill="url(#turnGloss)"/>
+    <circle cx="104" cy="10" r="34" fill="#ffffff" fill-opacity="0.06"/>
+    <circle cx="14" cy="112" r="28" fill="#003b9e" fill-opacity="0.10"/>
+  </g>
+  <rect x="1.5" y="1.5" width="117" height="117" rx="25.5" fill="none" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1.5"/>
+
+  <!-- 主体：中继枢纽 + 环形双向箭头 + 左右端点 -->
+  <g filter="url(#turnShadow)">
+    <!-- 中心枢纽光晕 -->
+    <circle cx="60" cy="60" r="21" fill="url(#turnCoreGlow)"/>
+
+    <!-- 环形双向中继箭头（两段圆弧各带箭头，顺时针环流） -->
+    <g fill="none" stroke="url(#turnRing)" stroke-width="7" stroke-linecap="round">
+      <path d="M34 45 A30 30 0 0 1 86 45"/>
+      <path d="M86 75 A30 30 0 0 1 34 75"/>
+    </g>
+    <polygon points="90.6,53.0 80.4,45.8 89.5,40.5" fill="#ffffff"/>
+    <polygon points="29.4,67.0 39.6,74.2 30.5,79.5" fill="#ffffff"/>
+
+    <!-- 中心枢纽：外环 + 实心节点 -->
+    <circle cx="60" cy="60" r="13.5" fill="none" stroke="#ffffff" stroke-opacity="0.38" stroke-width="2.5"/>
+    <circle cx="60" cy="60" r="6.5" fill="#ffffff"/>
+
+    <!-- 左右端点节点 -->
+    <circle cx="27.5" cy="60" r="3.2" fill="#ffffff" fill-opacity="0.92"/>
+    <circle cx="92.5" cy="60" r="3.2" fill="#ffffff" fill-opacity="0.92"/>
+  </g>
 </svg>
