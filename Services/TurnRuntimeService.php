@@ -108,10 +108,18 @@ class TurnRuntimeService
 
         $apply = $this->applyToLocalService($this->config->current());
 
+        if (! $apply['ok']) {
+            $message = '拓展安装成功，但启停失败：' . $apply['message'];
+        } elseif (($apply['action'] ?? '') === 'restart') {
+            $message = '拓展安装成功，TURN 服务已启动';
+        } else {
+            $message = '拓展安装成功，' . ($apply['message'] ?? '配置已下发');
+        }
+
         return ApiResponse::success([
             'install' => $res['data'] ?? null,
             'local_service' => $apply,
-        ], $apply['ok'] ? '拓展安装成功，TURN 服务已启动' : '拓展安装成功，但启停失败：' . $apply['message']);
+        ], $message);
     }
 
     public function startExtension(): array

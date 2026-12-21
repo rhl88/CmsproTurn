@@ -68,3 +68,4 @@
 | 远程同步提示未填写公网地址 | 到「服务配置」填写对外公布的公网 IP 或域名 |
 | 独立部署无法自动同步 | 远程桌面暂无跨站机对机接口，请使用节点信息手动新增 |
 | 本地服务拓展页没有「TURN 管理」按钮 | 确认有 `cmspro.turn.manage` 权限且 `cmspro.turn` 应用已启用；刷新页面重试 |
+| 远程桌面健康探测报错 `Unknown column 'consecutive_fails'` | 远程桌面应用代码已更新但迁移未执行：到应用管理升级 `cmspro.remotedesktop` 到最新版，或在 `code` 目录执行 `php artisan migrate --path=app/Apps/CmsproRemotedesktop/Migrations/2026_12_21_000020_add_turn_scheduling_and_leases.php --force` |
