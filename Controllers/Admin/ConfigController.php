@@ -36,7 +36,7 @@ class ConfigController extends Controller
     }
 
     /**
-     * 读取配置（密钥不回显）：GET /api/admin/cmspro/turn/config
+     * 读取配置（认证密钥明文回显，仅配置页使用）：GET /api/admin/cmspro/turn/config
      */
     public function apiShow(Request $request): JsonResponse
     {
@@ -47,7 +47,7 @@ class ConfigController extends Controller
         $setting = $this->config->current();
 
         return response()->json(ApiResponse::success([
-            'setting' => $this->config->formData($setting),
+            'setting' => $this->config->formData($setting, true),
             'runtime_file' => $this->config->configPath(),
         ], '配置已加载'));
     }

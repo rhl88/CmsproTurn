@@ -48,7 +48,7 @@ class TurnRuntimeService
         $apply = $this->applyToLocalService($setting);
 
         return ApiResponse::success([
-            'setting' => $this->config->formData($setting),
+            'setting' => $this->config->formData($setting, true),
             'local_service' => $apply,
         ], $apply['ok'] ? '配置已保存并下发' : '配置已保存（' . $apply['message'] . '）');
     }

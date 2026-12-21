@@ -125,7 +125,7 @@ class TurnDashboardTest extends TestCase
 
     public function test_概览接口返回配置拓展探测与远程桌面状态(): void
     {
-        $this->actingAs($this->admin, 'admin')
+        $res = $this->actingAs($this->admin, 'admin')
             ->getJson('/api/admin/cmspro/turn/overview')
             ->assertStatus(200)
             ->assertJsonPath('code', 0)
@@ -135,6 +135,11 @@ class TurnDashboardTest extends TestCase
             ->assertJsonPath('data.probe.ok', true)
             ->assertJsonPath('data.probe.uptime_seconds', 65)
             ->assertJsonStructure(['data' => ['setting', 'extension', 'probe', 'remotedesktop', 'config_path']]);
+
+        // 概览接口不返回认证密钥明文，明文回显仅限配置页接口
+        $secret = (string) \App\Apps\CmsproTurn\Models\TurnSetting::query()->first()->auth_secret;
+        $this->assertGreaterThanOrEqual(16, strlen($secret));
+        $this->assertStringNotContainsString($secret, $res->getContent());
     }
 
     public function test_无权限用户访问概览接口返回403(): void

@@ -52,11 +52,13 @@ class TurnConfigService
     }
 
     /**
-     * 输出给表单/接口的配置数据（不返回密钥明文，仅返回是否已设置）。
+     * 输出给表单/接口的配置数据。
+     *
+     * 默认不返回密钥明文（仅返回是否已设置），配置页需要明文回显时传 $withSecret = true。
      */
-    public function formData(TurnSetting $setting): array
+    public function formData(TurnSetting $setting, bool $withSecret = false): array
     {
-        return [
+        $data = [
             'enabled' => (bool) $setting->enabled,
             'listen_host' => (string) $setting->listen_host,
             'listen_port' => (int) $setting->listen_port,
@@ -68,6 +70,12 @@ class TurnConfigService
             'allow_tcp' => (bool) $setting->allow_tcp,
             'log_level' => (string) $setting->log_level,
         ];
+
+        if ($withSecret) {
+            $data['auth_secret'] = (string) $setting->auth_secret;
+        }
+
+        return $data;
     }
 
     /**

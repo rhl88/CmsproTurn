@@ -81,7 +81,7 @@ class TurnConfigTest extends TestCase
         });
     }
 
-    public function test_超管可读取默认配置且不回显密钥明文(): void
+    public function test_超管可读取默认配置并明文回显密钥(): void
     {
         $this->mockBridge();
 
@@ -95,7 +95,7 @@ class TurnConfigTest extends TestCase
 
         $secret = (string) TurnSetting::query()->first()->auth_secret;
         $this->assertGreaterThanOrEqual(16, strlen($secret));
-        $this->assertStringNotContainsString($secret, $res->getContent());
+        $this->assertSame($secret, $res->json('data.setting.auth_secret'));
     }
 
     public function test_保存配置成功并写入运行配置文件(): void
@@ -122,6 +122,7 @@ class TurnConfigTest extends TestCase
             ->assertJsonPath('data.local_service.ok', true);
 
         $setting = TurnSetting::query()->first();
+        $this->assertSame((string) $setting->auth_secret, $res->json('data.setting.auth_secret'));
         $this->assertSame(3479, (int) $setting->listen_port);
         $this->assertSame('turn.example.com', $setting->public_ip);
         $this->assertSame('debug', $setting->log_level);

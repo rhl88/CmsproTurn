@@ -24,9 +24,6 @@
         .field-tips:hover { color: #1e9fff; }
         .layui-tab { margin: 0; }
         .layui-tab-title li { font-weight: 500; }
-        .key-row { display: flex; align-items: center; }
-        .key-row .layui-input { flex: 1; }
-        .key-row .layui-btn { margin-left: 8px; }
         .runtime-path { font-size: 12px; color: #909399; padding: 4px 0 0 110px; word-break: break-all; }
     </style>
 </head>
@@ -79,10 +76,7 @@
                                 <div class="layui-form-item">
                                     <label class="layui-form-label">认证密钥<i class="layui-icon layui-icon-tips field-tips" data-tips="TURN REST 临时凭证的共享密钥（static-auth-secret），须与远程桌面 TURN 节点的 secret 一致；留空表示不修改"></i></label>
                                     <div class="layui-input-block">
-                                        <div class="key-row">
-                                            <input type="password" name="auth_secret" id="auth_secret" class="layui-input" placeholder="留空表示不修改" autocomplete="new-password">
-                                            <button type="button" class="layui-btn layui-btn-primary" id="btnToggleSecret">显示</button>
-                                        </div>
+                                        <input type="text" name="auth_secret" id="auth_secret" class="layui-input" placeholder="请输入认证密钥" autocomplete="off">
                                     </div>
                                 </div>
                                 <div class="layui-form-item">
@@ -106,7 +100,7 @@
                                 <div class="layui-form-item">
                                     <label class="layui-form-label">日志级别<i class="layui-icon layui-icon-tips field-tips" data-tips="TURN 服务日志详细程度，生产环境建议 info，排查问题可临时设为 debug"></i></label>
                                     <div class="layui-input-block">
-                                        <select name="log_level" id="log_level" lay-ignore>
+                                        <select name="log_level" id="log_level" lay-filter="log_level">
                                             <option value="debug">DEBUG（调试）</option>
                                             <option value="info">INFO（信息）</option>
                                             <option value="warn">WARN（警告）</option>
@@ -164,7 +158,7 @@ layui.use(['form', 'layer', 'jquery'], function () {
         $('#relay_max_port').val(data.relay_max_port || 49200);
         $('#allow_tcp').prop('checked', !!data.allow_tcp);
         $('#log_level').val(data.log_level || 'info');
-        $('#auth_secret').val('').attr('placeholder', data.secret_set ? '已设置，留空表示不修改' : '请输入认证密钥');
+        $('#auth_secret').val(data.auth_secret || '');
         form.render();
     }
 
@@ -183,15 +177,9 @@ layui.use(['form', 'layer', 'jquery'], function () {
             });
     }
 
-    $('#btnToggleSecret').on('click', function () {
-        var $input = $('#auth_secret');
-        if ($input.attr('type') === 'password') {
-            $input.attr('type', 'text');
-            $(this).text('隐藏');
-        } else {
-            $input.attr('type', 'password');
-            $(this).text('显示');
-        }
+    // Tab 切换后重渲染 select，修正隐藏 Tab 中下拉宽度被算成 0 的问题
+    layui.element.on('tab(configTab)', function () {
+        form.render('select');
     });
 
     $('#btnReload').on('click', loadConfig);

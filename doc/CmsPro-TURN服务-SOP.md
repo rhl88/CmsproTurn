@@ -56,7 +56,7 @@ turnserver 拓展（Go + pion/turn）
 
 1. 表单提交 → `PUT /api/admin/cmspro/turn/config`（`TurnConfigController`）。
 2. `TurnConfigService` 校验参数（端口范围、密钥长度、中继区间等）并规范化。
-3. 写入 `app_cmspro_turn_settings`（单行 id=1；`auth_secret` 使用 `encrypted` cast，接口不回显；留空表示不修改）。
+3. 写入 `app_cmspro_turn_settings`（单行 id=1；`auth_secret` 使用 `encrypted` cast 加密存储；配置页接口明文回显用于编辑，概览接口不回显；留空表示不修改）。
 4. 生成运行配置文件 `storage/app_cmspro_turn/config/turn.json`（权限 0600）：
    `listen_host / listen_port / public_ip / realm / auth_secret / relay_min_port / relay_max_port / allow_tcp / log_level / log_file / status_listen`。
 5. 通过 `LocalserviceBridge::applyExtensionConfig()` 写拓展 config：
@@ -109,7 +109,7 @@ turnserver 拓展（Go + pion/turn）
 | listen_port | int | 监听端口（默认 3478） |
 | public_ip | varchar(128) | 对外公布 IP 或域名（external-ip） |
 | realm | varchar(128) | 认证域 |
-| auth_secret | text | 认证共享密钥（encrypted，接口不回显） |
+| auth_secret | text | 认证共享密钥（encrypted 加密存储；配置页明文回显） |
 | relay_min_port / relay_max_port | int | 中继端口区间 |
 | allow_tcp | tinyint | 是否同时监听 TCP：0-否 1-是 |
 | log_level | varchar(16) | 日志级别 debug/info/warn/error |

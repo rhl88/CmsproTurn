@@ -5,7 +5,7 @@
 | 1 | 独立后台菜单 | 「TURN 服务」下含服务概览、服务配置、远程对接三个菜单页面 |
 | 2 | 服务概览 | 展示拓展安装/版本/进程状态、状态接口探测、监听与公网地址、认证统计、运行时长；支持安装/更新拓展、启动、停止、重启 |
 | 3 | 服务配置 | 基本配置（启用服务、监听地址、监听端口、公网地址、认证域）与中继配置（认证密钥、中继端口区间、允许 TCP、日志级别）分 Tab；底部固定保存栏；字段说明由问号图标悬停提示承载 |
-| 4 | 配置下发闭环 | 保存配置 → 写 MySQL（密钥 encrypted 加密、不回显）→ 生成 `storage/app_cmspro_turn/config/turn.json` → 写本地服务拓展 config（autostart/args，不含密钥）→ 显式重启/停止进程 |
+| 4 | 配置下发闭环 | 保存配置 → 写 MySQL（密钥 encrypted 加密存储；配置页接口明文回显、概览接口不回显）→ 生成 `storage/app_cmspro_turn/config/turn.json` → 写本地服务拓展 config（autostart/args，不含密钥）→ 显式重启/停止进程 |
 | 5 | 本地服务协作桥 | 只调用本地服务公开 Service（`ExtensionPackageService`、`LocalServiceClient`），不修改本地服务源码；本地服务未安装/未启用时返回明确提示 |
 | 6 | 拓展管理页入口注入 | 通过全局中间件向本地服务「拓展管理」页 HTML 响应注入「TURN 服务管理」按钮与 `turnserver` 行内「TURN 管理」按钮；仅对有管理权限的登录管理员生效；异常静默降级 |
 | 7 | iframe 精简面板 | `/admin/cmspro/turn/panel?embed=1` 供 layer iframe 嵌入（本地服务拓展页入口与独立使用），显示状态、快捷启停、节点摘要，支持 postMessage 关闭弹层 |
