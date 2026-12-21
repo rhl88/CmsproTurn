@@ -1,6 +1,6 @@
 module cmspro-turn
 
-go 1.26.4
+go 1.22
 
 require (
 	github.com/pion/dtls/v3 v3.0.7 // indirect
