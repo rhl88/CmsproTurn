@@ -2,3 +2,4 @@
 *.exe
 *.bak
 *.tmp
+venv/
