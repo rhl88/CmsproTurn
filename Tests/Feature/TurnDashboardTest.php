@@ -92,7 +92,8 @@ class TurnDashboardTest extends TestCase
             ->get('/admin/cmspro/turn')
             ->assertStatus(200)
             ->assertSee('服务状态', false)
-            ->assertSee('安装/更新拓展', false);
+            ->assertSee('安装/更新拓展', false)
+            ->assertSee("area: ['98%', '98%']", false);
 
         $this->actingAs($this->admin, 'admin')
             ->get('/admin/cmspro/turn/config')

@@ -81,9 +81,9 @@
     <div class="layui-card">
         <div class="layui-card-header">快捷入口</div>
         <div class="layui-card-body">
-            <a class="layui-btn layui-btn-sm quick-link" href="{{ url('/admin/cmspro/turn/config') }}">服务配置</a>
-            <a class="layui-btn layui-btn-sm quick-link" href="{{ url('/admin/cmspro/turn/remotedesktop') }}">远程对接</a>
-            <a class="layui-btn layui-btn-sm layui-btn-primary quick-link" href="{{ url('/admin/cmspro/turn/panel') }}" target="_blank">精简面板（新窗口）</a>
+            <a class="layui-btn layui-btn-sm quick-link" href="{{ url('/admin/cmspro/turn/config') }}" data-title="服务配置">服务配置</a>
+            <a class="layui-btn layui-btn-sm quick-link" href="{{ url('/admin/cmspro/turn/remotedesktop') }}" data-title="远程对接">远程对接</a>
+            <a class="layui-btn layui-btn-sm layui-btn-primary quick-link" href="{{ url('/admin/cmspro/turn/panel') }}" data-title="TURN 服务面板">精简面板</a>
         </div>
     </div>
 </div>
@@ -209,6 +209,32 @@ layui.use(['layer', 'jquery'], function () {
         });
     });
     $('#btnRestart').on('click', function () { action('/extension/restart', '已重启'); });
+
+    // 快捷入口：layer iframe 弹层打开（宽高 98%）
+    var quickLayerIdx = null;
+    $('.quick-link').on('click', function (e) {
+        e.preventDefault();
+        var $a = $(this);
+        quickLayerIdx = layer.open({
+            type: 2,
+            title: $a.data('title') || $a.text(),
+            area: ['98%', '98%'],
+            maxmin: true,
+            shade: [0.5, '#000'],
+            shadeClose: 0,
+            closeBtn: 1,
+            content: $a.attr('href')
+        });
+    });
+
+    // 精简面板内「关闭」按钮通过 postMessage 请求关闭弹层
+    window.addEventListener('message', function (ev) {
+        if (!ev.data || ev.data.type !== 'cmspro-turn-close') return;
+        if (quickLayerIdx === null) return;
+        var idx = quickLayerIdx;
+        quickLayerIdx = null;
+        try { layer.close(idx); } catch (e) {}
+    });
 
     loadOverview();
 });
