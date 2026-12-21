@@ -3,6 +3,7 @@
 namespace App\Apps\CmsproTurn\Http\Middleware;
 
 use App\Apps\CmsproTurn\Controllers\Admin\Concerns\ChecksTurnPermission;
+use App\Apps\CmsproTurn\Services\LocalserviceBridge;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -34,6 +35,12 @@ class InjectExtensionsPage
                 return $response;
             }
             if (! $this->can($request, self::PERMISSION_MANAGE)) {
+                return $response;
+            }
+
+            // 仅在 turnserver 拓展实际已安装时注入入口；卸载后不再显示「TURN 服务管理」按钮
+            $extension = app(LocalserviceBridge::class)->extensionState();
+            if (empty($extension['installed'])) {
                 return $response;
             }
 

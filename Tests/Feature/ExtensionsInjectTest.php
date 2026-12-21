@@ -4,6 +4,7 @@ namespace App\Apps\CmsproTurn\Tests\Feature;
 
 use App\Apps\CmsproTurn\Install;
 use App\Apps\CmsproTurn\ServiceProvider as TurnServiceProvider;
+use App\Apps\CmsproTurn\Services\LocalserviceBridge;
 use App\Enums\Status;
 use App\Models\AdminUser;
 use Database\Seeders\AdminMenuSeeder;
@@ -53,6 +54,10 @@ class ExtensionsInjectTest extends TestCase
 
     public function test_超管访问本地服务拓展页会注入TURN入口脚本(): void
     {
+        $this->mock(LocalserviceBridge::class, function ($mock) {
+            $mock->shouldReceive('extensionState')->andReturn(['installed' => true, 'available' => true]);
+        });
+
         $res = $this->actingAs($this->admin, 'admin')
             ->get('/admin/cmspro/localservice/extensions')
             ->assertStatus(200)
@@ -68,6 +73,21 @@ class ExtensionsInjectTest extends TestCase
         $this->assertLessThan(strripos($content, '</body>'), strpos($content, 'data-cmspro-turn-inject'));
         // 原页面关键内容未被破坏
         $this->assertStringContainsString('已安装', $content);
+    }
+
+    public function test_TURN拓展已卸载时不注入入口脚本(): void
+    {
+        $this->mock(LocalserviceBridge::class, function ($mock) {
+            $mock->shouldReceive('extensionState')->andReturn(['installed' => false, 'available' => true]);
+        });
+
+        $res = $this->actingAs($this->admin, 'admin')
+            ->get('/admin/cmspro/localservice/extensions')
+            ->assertStatus(200);
+
+        $content = (string) $res->getContent();
+        $this->assertStringNotContainsString('data-cmspro-turn-inject', $content);
+        $this->assertStringNotContainsString('TURN 服务管理', $content);
     }
 
     public function test_无权限用户访问本地服务拓展页不注入脚本(): void
